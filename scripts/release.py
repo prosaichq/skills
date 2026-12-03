@@ -9,11 +9,11 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-CONVERSION = "prosaic-xero-conversion"
-BULK = "prosaic-xero-chart-templates"
-BULK_PROJECT = "prosaic-bulk-chart-template"
+CONVERSION = "convert-entity"
+BULK = "bulk-template-creation"
 RELEASE_TAG = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
-BULK_SOURCE = f"{BULK_PROJECT}/skills/{BULK}"
+CONVERSION_SOURCE = f"skills/{CONVERSION}"
+BULK_SOURCE = f"skills/{BULK}"
 CONVERSION_FILES = (
     "SKILL.md",
     "references/code-map.md",
@@ -44,13 +44,13 @@ REPOSITORY_FILES = {
     "README.md",
     "changelog.md",
     "scripts/release.py",
-    f"{BULK_PROJECT}/.claude-plugin/plugin.json",
+    ".claude-plugin/plugin.json",
     f"{BULK_SOURCE}/scripts/test_group_charts.py",
     f"{BULK_SOURCE}/scripts/test_review_page.py",
     f"{BULK_SOURCE}/scripts/test_review_workflow.py",
 }
 APPROVED_FILES = REPOSITORY_FILES | {
-    f"{CONVERSION}/{name}" for name in CONVERSION_FILES
+    f"{CONVERSION_SOURCE}/{name}" for name in CONVERSION_FILES
 } | {f"{BULK_SOURCE}/{name}" for name in BULK_FILES}
 
 PRIVATE_PATTERNS = {
@@ -124,7 +124,7 @@ def build(files, tag, output):
         raise ValueError(f"Expected a release tag in vMAJOR.MINOR.PATCH format, got: {tag}")
     notes = release_notes(files["changelog.md"].decode("utf-8"), tag)
     output.mkdir(parents=True, exist_ok=True)
-    conversion = {name: files[f"{CONVERSION}/{name}"] for name in CONVERSION_FILES}
+    conversion = {name: files[f"{CONVERSION_SOURCE}/{name}"] for name in CONVERSION_FILES}
     bulk = {name: files[f"{BULK_SOURCE}/{name}"] for name in BULK_FILES}
     write_zip(output / f"{CONVERSION}-{tag}.zip", {
         f"{CONVERSION}/{name}": body for name, body in conversion.items()

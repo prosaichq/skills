@@ -1,8 +1,0 @@
-{
-  "name": "prosaic-bulk-chart-template",
-  "version": "1.0.0",
-  "description": "Design shared Prosaic chart of accounts templates from multiple Xero chart exports.",
-  "author": {
-    "name": "Prosaic"
-  }
-}

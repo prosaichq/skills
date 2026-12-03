@@ -1,6 +1,6 @@
 # Use a code map file
 
-A second skill, `prosaic-xero-chart-templates`, reads the Xero charts of a whole firm, creates a few shared chart templates in Prosaic, and writes one **code map file** for each entity. The file says which template the entity uses and how each of its Xero accounts lines up with that template. Shared templates matter because entities on one template share transaction history and rules, so a template made from one client's chart loses that.
+A second skill, `bulk-template-creation`, reads the Xero charts of a whole firm, creates a few shared chart templates in Prosaic, and writes one **code map file** for each entity. The file says which template the entity uses and how each of its Xero accounts lines up with that template. Shared templates matter because entities on one template share transaction history and rules, so a template made from one client's chart loses that.
 
 The file is optional. Never require it, and never ask a separate question for it. The first message only says: "If you ran the chart template skill for this firm, attach this client's code map file."
 

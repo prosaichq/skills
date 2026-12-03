@@ -22,10 +22,10 @@ jobs:
       - name: Test chart template scripts
         run: |
           python3 -m unittest discover \
-            -s prosaic-bulk-chart-template/skills/prosaic-xero-chart-templates/scripts \
+            -s skills/bulk-template-creation/scripts \
             -p test_group_charts.py
           python3 -m unittest discover \
-            -s prosaic-bulk-chart-template/skills/prosaic-xero-chart-templates/scripts \
+            -s skills/bulk-template-creation/scripts \
             -p test_review_workflow.py
 
   release:

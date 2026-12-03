@@ -1,9 +1,9 @@
 ---
-name: prosaic-xero-conversion
+name: convert-entity
 description: Guide an accountant through a Xero-to-Prosaic conversion using exported files and the Prosaic connector. Use for opening balances, chart and entity setup, fixed assets, optional history or unpaid invoices, and conversion tie-out.
 ---
 
-# Convert a client from Xero to Prosaic
+# Convert an entity to Prosaic
 
 Work on one client conversion at a time. Use the attached Xero exports as source data and the Prosaic connector for reads and approved writes. When resuming a conversion, check earlier receipts and continue at the first incomplete checkpoint. [Conversion guide](https://help.prosaic.works/article/126-converting-a-client-from-xero-to-prosaic)
 

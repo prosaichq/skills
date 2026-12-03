@@ -1,11 +1,11 @@
 ---
-name: prosaic-xero-chart-templates
+name: bulk-template-creation
 description: Design shared Prosaic chart of accounts templates for an accounting firm from a batch of Xero chart exports, then create them. Use whenever an accountant has charts for many entities (a zip or folder of Chart of Accounts CSVs) and asks which chart templates to set up, which client goes on which template, how to group or standardise charts, or wants to onboard a whole practice from Xero before converting clients one by one.
 ---
 
-# Design shared chart templates from a firm's Xero charts
+# Create shared chart templates
 
-Work on one firm at a time. The input is one Xero chart of accounts export for each entity. The output is a small set of shared templates, an approved template for every entity, and a code map that the `prosaic-xero-conversion` skill uses when it converts each client.
+Work on one firm at a time. The input is one Xero chart of accounts export for each entity. The output is a small set of shared templates, an approved template for every entity, and a code map that the `convert-entity` skill uses when it converts each client.
 
 ## Why templates matter
 
@@ -151,7 +151,7 @@ At handover, check whether the connector offers `preview_chart_changes` and `app
 
 Give the accountant one tracker table: entity, template name and ID, tier, counts of names, mapped codes and custom accounts, and the flags. Say where the code map files are, because the conversion asks for them.
 
-When a client is converted with `prosaic-xero-conversion`, that skill reuses the saved template and reads the entity's code map file if one is supplied. A conversion also works without it. This skill does not create entities, bank accounts or journals.
+When a client is converted with `convert-entity`, that skill reuses the saved template and reads the entity's code map file if one is supplied. A conversion also works without it. This skill does not create entities, bank accounts or journals.
 
 ## Rules for every stage
 
