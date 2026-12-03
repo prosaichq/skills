@@ -4,9 +4,16 @@ Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountant
 
 ## List of skills
 
-- **[Conversions](https://github.com/prosaichq/skills/releases/download/v1.1.0/conversions-v1.1.0.zip)** (Claude) helps you convert one entity, set up shared chart templates, or plan a batch and pilot opening balances and fixed assets. The current source is Xero. [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.1.0/conversions-chatgpt-v1.1.0.zip)
+- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.1.0/conversions-v1.1.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.1.0/conversions-chatgpt-v1.1.0.zip)
 
-The Conversions skill replaces Convert entity and Bulk template creation. It includes both workflows.
+## When to use Conversions
+
+Install one skill for all of these scenarios. The current source is Xero.
+
+- **Convert one entity.** Use a suitable saved chart template or choose one before bringing across opening balances and fixed assets. You can also include comparatives, transaction history or eligible unpaid invoices.
+- **Set up shared chart templates.** Review several clients’ charts together and decide which Prosaic standard templates to use and where the firm needs a new shared template.
+- **Convert several entities when templates already exist.** Review which saved template fits each entity and flag exceptions. Start with an approved pilot for opening balances and fixed assets.
+- **Set up templates and convert clients in a new workspace.** Review and save the shared templates first, then carry the approved assignments and account code maps into the batch conversion plan.
 
 ## Install
 
