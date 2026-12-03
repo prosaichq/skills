@@ -9,12 +9,11 @@ Identify the source, entities, and requested outcome from the request and attach
 
 | User goal | Read and follow |
 | --- | --- |
-| Convert one entity, with or without a template | [Convert an entity](references/convert-entity.md) |
-| Design or create shared chart templates from a set of charts | [Bulk template creation](references/bulk-template-creation.md) |
-| Assign existing templates across entities, plan a batch conversion, or continue a template setup into conversions | [Batch conversion](references/batch-conversion.md) |
+| Convert one entity, with or without an existing template | [Convert an entity](references/convert-entity.md). Verify the saved template if there is one. |
+| Set up shared chart templates for a firm | [Bulk template creation](references/bulk-template-creation.md). Review applicable standards and propose new shared charts where needed. |
+| Convert multiple entities using existing templates | [Batch conversion](references/batch-conversion.md). Review the proposed template for each entity and flag any gaps before an approved pilot. |
+| Set up templates and convert multiple entities in a new workspace | Start with [batch planning](references/batch-conversion.md) to identify which templates fit. Use [bulk template creation](references/bulk-template-creation.md) for uncovered groups, then return to batch conversion with the verified template IDs and code maps. |
 
-For template decisions, read [Choose a template](references/template-selection.md). Check a suitable chart the firm already uses first. For a firm without a preference, offer applicable Prosaic standard templates before proposing new charts.
-
-For “set up the charts and convert these clients”, treat shared templates and entity conversion as two decisions. Plan which entities can use existing templates first. Take the groups that need new charts through bulk template creation. Carry the verified saved IDs and entity code maps into batch conversion. Use the source files and decisions already supplied.
+For template decisions, read [Choose a template](references/template-selection.md). Check the firm’s preferred saved chart first. If the firm has no preference, offer applicable Prosaic standard templates before proposing new charts. Carry forward source files and decisions the accountant already supplied.
 
 Verify the destination workspace before reading or writing in Prosaic. Keep exports, receipts, tracking files, and review pages private. A plan or template assignment approval does not approve writes. Show the proposed changes before a write, wait for approval, and read the result back. For bulk review, use a private review page first and a private CSV only if the host cannot open or host the page.
