@@ -67,6 +67,7 @@ def assess(chart, proposal, saved, live_rows, code_map=None):
         f"{row['key']} {row['name']}" for row in live_rows
         if row["code"] not in linked
         or row["code"] in conflicts
+        or row["code"] not in chart_by_code
         or account_name(row["name"]) != account_name(chart_by_code[row["code"]]["name"])
     ]
     return {

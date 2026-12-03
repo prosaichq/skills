@@ -57,6 +57,18 @@ class PlanBatchTest(unittest.TestCase):
         self.assertEqual(result["matched"], 1)
         self.assertEqual(result["liveExceptions"], [])
 
+    def test_stale_code_map_source_is_a_live_exception(self):
+        row = source_account("477", "Salaries")
+        stale = source_account("999", "Removed account")
+        saved = [saved_account("6500", "Staff wages", "exp"), saved_account("6510", "Other", "exp")]
+        result = assess(
+            {"hasReportCodeColumn": True, "accounts": [row]}, proposal_for([row]),
+            saved, [{**stale, "key": "999"}, {**row, "key": "477"}],
+            {"map": {"999": "6500", "477": "6510"}},
+        )
+        self.assertEqual(result["matched"], 1)
+        self.assertEqual(result["liveExceptions"], ["999 Removed account"])
+
     def test_batch_ranks_candidates_and_keeps_incomplete_rows_in_review(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
