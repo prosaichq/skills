@@ -18,7 +18,7 @@ See [Converting a client from Xero](https://help.prosaic.works/article/151-conve
 Each skill lives in `skills/<name>/`. Its `SKILL.md` describes when to use it and links to the detailed guides in `references/`. Keep scripts and files needed at runtime in that skill’s `scripts/` and `assets/` folders.
 
 1. Enable the pre-commit check in your checkout with `git config --local core.hooksPath .githooks`. It checks the Git index, which contains the exact content staged for commit. Review the actual diff for personal information as well.
-2. Update [changelog.md](changelog.md) with a heading matching the new tag, such as `## v1.1.0`. Both skills share one release version. Update the ZIP links above to match.
+2. Update [changelog.md](changelog.md) with a heading matching the new tag, such as `## v1.1.0`. Both skills share one release version. Use a minor version bump for routine releases. Reserve major bumps for substantial changes to workflows or compatibility. Update the ZIP links above to match.
 3. Stage the source changes and run `python3 scripts/release.py build` to check and build preview ZIPs in `dist/`. Update the package file list in [scripts/release.py](scripts/release.py) when adding a runtime file.
 4. Once the commit is on `main`, push the release tag. Use `vMAJOR.MINOR.PATCH`, for example `v1.1.0`. GitHub Actions builds all three ZIPs and publishes the changelog section as release notes.
 
