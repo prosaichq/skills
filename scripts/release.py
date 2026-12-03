@@ -97,6 +97,14 @@ def checked_index():
     return files
 
 
+def latest_tag(files):
+    changelog = files["changelog.md"].decode("utf-8")
+    heading = re.search(rf"(?m)^## ({RELEASE_TAG})$", changelog)
+    if heading is None:
+        raise ValueError("Add a version heading to changelog.md")
+    return heading[1]
+
+
 def release_notes(changelog, tag):
     for section in re.split(r"(?m)^## ", changelog)[1:]:
         heading, _, body = section.partition("\n")
@@ -133,22 +141,17 @@ def build(files, tag, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("check", "build"))
+    parser.add_argument("command", choices=("check", "version", "build"))
     parser.add_argument("--tag")
     parser.add_argument("--output", type=Path, default=Path("dist"))
     args = parser.parse_args()
 
     try:
         files = checked_index()
-        if args.command == "build":
-            tag = args.tag
-            if not tag:
-                changelog = files["changelog.md"].decode("utf-8")
-                heading = re.search(rf"(?m)^## ({RELEASE_TAG})$", changelog)
-                if heading is None:
-                    raise ValueError("Add a version heading to changelog.md")
-                tag = heading[1]
-            build(files, tag, args.output)
+        if args.command == "version":
+            print(latest_tag(files))
+        elif args.command == "build":
+            build(files, args.tag or latest_tag(files), args.output)
     except (KeyError, ValueError) as error:
         parser.exit(1, f"{error}\n")
 

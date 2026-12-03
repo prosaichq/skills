@@ -23,8 +23,11 @@ jobs:
         run: python3 -m unittest discover -s skills/conversions/scripts
 
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     needs: check
+    concurrency:
+      group: skills-release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,14 +36,38 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Build tagged release from main
-        run: |
-          git merge-base --is-ancestor HEAD origin/main
-          python3 scripts/release.py build --tag "$GITHUB_REF_NAME"
-      - name: Publish release
+      - name: Publish an unreleased version
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip \
-            --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "$GITHUB_REF_NAME" --notes-file "dist/$GITHUB_REF_NAME.md"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="$(python3 scripts/release.py version)"
+          fi
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            # When retrying a tag with no release, build the tagged files.
+            tagged_commit="$(git rev-parse "refs/tags/$tag^{commit}")"
+            git merge-base --is-ancestor "$tagged_commit" origin/main
+            if [[ "$tagged_commit" != "$(git rev-parse HEAD)" ]]; then
+              git checkout --detach "$tagged_commit"
+              python3 -m unittest discover -s skills/conversions/scripts
+            fi
+            tag_args=(--verify-tag)
+          else
+            # GitHub creates the tag on the exact commit whose checks passed.
+            tag_args=(--target "$(git rev-parse HEAD)")
+          fi
+
+          git merge-base --is-ancestor HEAD origin/main
+          python3 scripts/release.py build --tag "$tag"
+          gh release create "$tag" dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" "${tag_args[@]}" \
+            --title "$tag" --notes-file "dist/$tag.md"
