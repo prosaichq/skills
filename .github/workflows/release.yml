@@ -19,14 +19,8 @@ jobs:
           persist-credentials: false
       - name: Check source and build ZIPs
         run: python3 scripts/release.py build
-      - name: Test chart template scripts
-        run: |
-          python3 -m unittest discover \
-            -s skills/bulk-template-creation/scripts \
-            -p test_group_charts.py
-          python3 -m unittest discover \
-            -s skills/bulk-template-creation/scripts \
-            -p test_review_workflow.py
+      - name: Test conversion and chart template scripts
+        run: python3 -m unittest discover -s skills/conversions/scripts
 
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'

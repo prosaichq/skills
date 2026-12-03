@@ -9,31 +9,31 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-CONVERSION = "convert-entity"
-BULK = "bulk-template-creation"
+SKILL = "conversions"
 RELEASE_TAG = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
-CONVERSION_SOURCE = f"skills/{CONVERSION}"
-BULK_SOURCE = f"skills/{BULK}"
-CONVERSION_FILES = (
-    "SKILL.md",
-    "references/code-map.md",
-    "references/placement-review.md",
-    "references/posting.md",
-    "references/scripts.md",
-    "references/setup-and-handoffs.md",
-    "scripts/read_xero_exports.py",
-)
-BULK_FILES = (
+SKILL_SOURCE = f"skills/{SKILL}"
+SKILL_FILES = (
     "SKILL.md",
     "assets/client-list-example.csv",
     "assets/review-page/index.html",
     "assets/review-page/rows.json",
     "assets/review-page/tabs.json",
     "assets/review-page/taxonomy.json",
+    "references/batch-conversion.md",
+    "references/bulk-template-creation.md",
+    "references/code-map.md",
+    "references/convert-entity.md",
+    "references/placement-review.md",
+    "references/posting.md",
     "references/review-and-save.md",
+    "references/scripts.md",
+    "references/setup-and-handoffs.md",
+    "references/template-selection.md",
     "scripts/build_rows.py",
     "scripts/compare_saved.py",
     "scripts/group_charts.py",
+    "scripts/plan_batch.py",
+    "scripts/read_xero_exports.py",
     "scripts/rows_to_payloads.py",
 )
 REPOSITORY_FILES = {
@@ -45,13 +45,12 @@ REPOSITORY_FILES = {
     "changelog.md",
     "scripts/release.py",
     ".claude-plugin/plugin.json",
-    f"{BULK_SOURCE}/scripts/test_group_charts.py",
-    f"{BULK_SOURCE}/scripts/test_review_page.py",
-    f"{BULK_SOURCE}/scripts/test_review_workflow.py",
+    f"{SKILL_SOURCE}/scripts/test_group_charts.py",
+    f"{SKILL_SOURCE}/scripts/test_plan_batch.py",
+    f"{SKILL_SOURCE}/scripts/test_review_page.py",
+    f"{SKILL_SOURCE}/scripts/test_review_workflow.py",
 }
-APPROVED_FILES = REPOSITORY_FILES | {
-    f"{CONVERSION_SOURCE}/{name}" for name in CONVERSION_FILES
-} | {f"{BULK_SOURCE}/{name}" for name in BULK_FILES}
+APPROVED_FILES = REPOSITORY_FILES | {f"{SKILL_SOURCE}/{name}" for name in SKILL_FILES}
 
 PRIVATE_PATTERNS = {
     "email address": r"[\w.+%-]+@[\w.-]+\.[a-z]{2,}",
@@ -89,9 +88,9 @@ def checked_index():
         raise ValueError(f"Missing staged files: {', '.join(sorted(missing))}")
 
     for name in ("rows.json", "tabs.json"):
-        if json.loads(files[f"{BULK_SOURCE}/assets/review-page/{name}"]) != []:
+        if json.loads(files[f"{SKILL_SOURCE}/assets/review-page/{name}"]) != []:
             raise ValueError(f"Review-page {name} must be an empty array")
-    example_text = files[f"{BULK_SOURCE}/assets/client-list-example.csv"].decode("utf-8")
+    example_text = files[f"{SKILL_SOURCE}/assets/client-list-example.csv"].decode("utf-8")
     for row in csv.DictReader(io.StringIO(example_text)):
         if not row["entity"].startswith("Example "):
             raise ValueError("The client list must contain fictional examples only")
@@ -124,15 +123,11 @@ def build(files, tag, output):
         raise ValueError(f"Expected a release tag in vMAJOR.MINOR.PATCH format, got: {tag}")
     notes = release_notes(files["changelog.md"].decode("utf-8"), tag)
     output.mkdir(parents=True, exist_ok=True)
-    conversion = {name: files[f"{CONVERSION_SOURCE}/{name}"] for name in CONVERSION_FILES}
-    bulk = {name: files[f"{BULK_SOURCE}/{name}"] for name in BULK_FILES}
-    write_zip(output / f"{CONVERSION}-{tag}.zip", {
-        f"{CONVERSION}/{name}": body for name, body in conversion.items()
+    entries = {name: files[f"{SKILL_SOURCE}/{name}"] for name in SKILL_FILES}
+    write_zip(output / f"{SKILL}-{tag}.zip", {
+        f"{SKILL}/{name}": body for name, body in entries.items()
     })
-    write_zip(output / f"{CONVERSION}-chatgpt-{tag}.zip", conversion)
-    write_zip(output / f"{BULK}-{tag}.zip", {
-        f"{BULK}/{name}": body for name, body in bulk.items()
-    })
+    write_zip(output / f"{SKILL}-chatgpt-{tag}.zip", entries)
     (output / f"{tag}.md").write_text(notes, encoding="utf-8")
 
 

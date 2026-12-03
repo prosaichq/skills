@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0
+
+- Install one Conversions skill for Claude or ChatGPT. It routes between a single-entity conversion, shared chart template creation and batch planning.
+- Check saved firm and standard charts before proposing new templates. Review batch assignments and missing inputs on a private page.
+- Carry verified template IDs and code maps into an approved opening-balances and fixed-assets pilot, with a tracker for per-entity receipts and tie-out.
+
 ## v1.0.0
 
 First shared release of the Prosaic skills. Both skills live under `skills/` and use Xero exports.

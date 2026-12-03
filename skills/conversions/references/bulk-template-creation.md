@@ -1,11 +1,6 @@
----
-name: bulk-template-creation
-description: Design shared Prosaic chart of accounts templates for an accounting firm from a batch of Xero chart exports, then create them. Use whenever an accountant has charts for many entities (a zip or folder of Chart of Accounts CSVs) and asks which chart templates to set up, which client goes on which template, how to group or standardise charts, or wants to onboard a whole practice from Xero before converting clients one by one.
----
-
 # Create shared chart templates
 
-Work on one firm at a time. The input is one Xero chart of accounts export for each entity. The output is a small set of shared templates, an approved template for every entity, and a code map that the `convert-entity` skill uses when it converts each client.
+Work on one firm at a time. The input is one Xero chart of accounts export for each entity. The output is a small set of shared templates, an approved template for every entity, and a code map that the [entity conversion workflow](convert-entity.md) uses when it converts each client.
 
 ## Why templates matter
 
@@ -29,7 +24,7 @@ Templates split on two axes, in this order. **Legal form** is a forced split, be
 
 ## Stage 1 · Get the charts and the firm's own view
 
-1. If the Prosaic connector is available, silently call `get_current_workspace` and `list_chart_templates` before the first reply. Ask for the missing inputs and choices below together. Show the connected workspace and any existing names that start with the firm name.
+1. If the Prosaic connector is available, silently call `get_current_workspace` and `list_chart_templates` before the first reply. Ask for the missing inputs and choices below together. Show the connected workspace and relevant saved templates. Follow [Choose a template](template-selection.md) before proposing new charts. If the main goal is assigning entities to existing charts, switch to [batch planning](batch-conversion.md).
    - **Files, in text.** A folder or zip with one **Chart of Accounts** CSV for each entity, with a **Report Code** column. A standard single-organisation export has no Report Code column, so ask for the practice export ([export guide](https://help.prosaic.works/article/163-how-do-i-export-a-xero-chart-of-accounts-with-report-codes)). Either put each file in a folder named for the entity, or name each file for the entity.
    - **The firm's own templates, in text.** The chart templates the firm already keeps in Xero, by name (for example Company, Sole Trader, Trust, Farm, Tradies). This says which groups to expect before any chart is read.
    - **A client list, strongly recommended.** One row for each entity with its legal form and, if known, its industry and whether it is GST registered. Two columns, `entity` and `legal_form`, are enough to help: legal form is the one fact the charts cannot always show. Without it, bring unclear cases to the accountant with the proposal. Send them the example below as a file with the request, so they can fill it in or match their own export to it. Write it to `client-list-example.csv` in your working folder with the Write tool, then send it with SendUserFile. Do not copy it out of the plugin folder with a shell command: that asks the user for permission every time.
@@ -120,11 +115,11 @@ Ask the accountant when:
 
 Template accounts the entity never had (`templateUnused`, listed in `unusedCodes`) stay in its chart by default, so a sibling's history can suggest them. You may suggest a tidy-up for an entity with a small chart, where most of the template would go unused. Hide accounts only when the accountant confirms it for that entity. The same holds for an account with no balance: suggest, and let the accountant decide. A hidden template account can be restored later.
 
-**Approval 1** Build the proposed rows and publish the private review page using [Review, approve, save and verify](references/review-and-save.md). Use it for every template. Include template names, account counts, the destination, request sizes, system roles, replacement codes, and a summary of entity assignments and unresolved choices. Put questions about specific rows in the grid notes. Gather the remaining questions in this round. A private CSV is the fallback when the host cannot publish the page.
+**Approval 1** Build the proposed rows and publish the private review page using [Review, approve, save and verify](review-and-save.md). Use it for every template. Include template names, account counts, the destination, request sizes, system roles, replacement codes, and a summary of entity assignments and unresolved choices. Put questions about specific rows in the grid notes. Gather the remaining questions in this round. A private CSV is the fallback when the host cannot publish the page.
 
 ## Stage 5 · Create the templates in Prosaic
 
-Load these tools together, allowing for connector prefixes: `get_current_workspace`, `list_chart_templates`, `propose_chart_template`, `list_report_categories`, `create_chart_template`, and `get_chart_template`. Follow [the review and save steps](references/review-and-save.md) to merge the exact approved rows, validate complete requests, save, and compare the results by script. If the accountant chose proposal only, hand over the reviewed lists and skip saves.
+Load these tools together, allowing for connector prefixes: `get_current_workspace`, `list_chart_templates`, `propose_chart_template`, `list_report_categories`, `create_chart_template`, and `get_chart_template`. Follow [the review and save steps](review-and-save.md) to merge the exact approved rows, validate complete requests, save, and compare the results by script. If the accountant chose proposal only, hand over the reviewed lists and skip saves.
 
 Call `get_current_workspace` to confirm the connected workspace and country. If the destination differs, ask the accountant to reconnect. If the tool or the create argument `expectedWorkspaceId` is missing, refresh the tool list or reconnect. If either is still missing, continue with a proposal. If any reviewed row, name, or destination changes after approval, confirm that change. For each template send one guarded create, or verify the chart the accountant approved for reuse.
 
@@ -151,7 +146,7 @@ At handover, check whether the connector offers `preview_chart_changes` and `app
 
 Give the accountant one tracker table: entity, template name and ID, tier, counts of names, mapped codes and custom accounts, and the flags. Say where the code map files are, because the conversion asks for them.
 
-When a client is converted with `convert-entity`, that skill reuses the saved template and reads the entity's code map file if one is supplied. A conversion also works without it. This skill does not create entities, bank accounts or journals.
+When you run [entity conversion](convert-entity.md), reuse the saved template and read the entity's code map file if one is supplied. A conversion also works without it. For multiple conversions, take the verified handover into [batch planning](batch-conversion.md). Template approval covers template writes only.
 
 ## Rules for every stage
 
@@ -163,7 +158,7 @@ When a client is converted with `convert-entity`, that skill reuses the saved te
 
 ## The scripts
 
-See [Review, approve, save and verify](references/review-and-save.md) for the commands that build, merge, send, and compare reviewed rows.
+See [Review, approve, save and verify](review-and-save.md) for the commands that build, merge, send, and compare reviewed rows.
 
 `scripts/rows_to_payloads.py` (Python 3, standard library) turns the reviewed rows into one account array per template and a map of Xero codes to saved codes. Run it as `python3 -I scripts/rows_to_payloads.py rows.json payloads/ --country NZ` with the verified country. In the final input, a row may include `systemRole` and `description` after `reviewNote`. Use `null` for the role when supplying only a description. Use a new output folder for each review run.
 

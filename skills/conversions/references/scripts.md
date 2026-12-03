@@ -21,7 +21,7 @@ Each workbook should contain a single report period. A signed Xero balance is re
 ## Check a saved Charts V2 template
 
 1. Before Approval 1, pass the full `chart.json` account list in source order to `propose_chart_template` with the workspace country. Save the response JSON privately as `proposal.json`.
-2. Save each page from `get_chart_template` for the same chart ID and page size. Request `fields: ["templateUpdatedAt", "code", "name", "mappedCode", "systemRole", "isSystem", "taxCodeValue", "reportGroupKey", "reportCategoryKey"]`. Use `includeLookups: false` when advertised. Keep the response envelope with its pagination and template version.
+2. Save each page from `get_chart_template` for the same chart ID and page size. Request `fields: ["templateUpdatedAt", "code", "name", "mappedCode", "systemRole", "isSystem", "isIncluded", "taxCodeValue", "reportGroupKey", "reportCategoryKey"]`. Use `includeLookups: false` when advertised. Keep the response envelope with its pagination and template version.
 3. If available, save `list_xero_report_mappings` as `report-mappings.json`. When the tool accepts `codes`, send the distinct nonblank report codes from the export in upper case. This comparison can flag a raw report-code difference even if the proposal could not use that placement. Omit `--report-mappings` if the lookup is unavailable. Use the saved proposal and template JSON payloads directly, including the `data` wrapper when present.
 
 ```sh
