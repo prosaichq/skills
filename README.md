@@ -1,11 +1,15 @@
 # Prosaic skills
 
-Install a ZIP from the release for your platform. Use the named skill asset in **Assets**. GitHub's automatic source archives contain the whole repository.
+Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountants move their clients' books from Xero to Prosaic.
 
-| Skill | Platform | Downloads |
-| --- | --- | --- |
-| Convert an entity from Xero to Prosaic | Claude and ChatGPT | [Xero conversion v6](https://github.com/prosaichq/skills/releases/tag/prosaic-xero-conversion-v6) |
-| Design shared chart templates from multiple Xero charts | Claude | [Bulk chart templates v3](https://github.com/prosaichq/skills/releases/tag/prosaic-xero-chart-templates-v3) |
+## Current skills
+
+- **Xero conversion** helps you convert one entity, from setting up its chart and posting opening balances to bringing across fixed assets and checking the balances against Xero. [Download for Claude or ChatGPT](https://github.com/prosaichq/skills/releases/tag/prosaic-xero-conversion-v6)
+- **Bulk chart templates** helps you turn multiple Xero charts into shared Prosaic templates, review which template fits each entity, and export account code maps for later conversions. [Download for Claude](https://github.com/prosaichq/skills/releases/tag/prosaic-xero-chart-templates-v3)
+
+## Install
+
+In the release's **Assets** section, download the named skill ZIP for your platform. GitHub's automatic source archives contain the whole repository.
 
 See [Converting a client from Xero](https://help.prosaic.works/article/151-converting-a-client-from-xero-with-claude-or-chatgpt) for the Prosaic setup instructions. Use your accounting exports in a private conversion session.
 
