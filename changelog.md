@@ -1,11 +1,8 @@
 # Changelog
 
-## prosaic-xero-conversion-v6
+## v1.0.0
 
-- First GitHub release of the existing Xero conversion skill for Claude and ChatGPT.
-- Guides an accountant through an individual entity conversion, including opening balances, fixed assets and tie-out. Use the optional code map from the chart template skill to carry across reviewed account mappings.
+First release under a shared version for both skills. The workflows and supported platforms carry forward from the earlier standalone releases.
 
-## prosaic-xero-chart-templates-v3
-
-- First GitHub release of the existing bulk chart template skill for Claude.
-- Groups Xero charts into shared templates, creates them after review, and exports a code map for each entity.
+- **Xero conversion** for Claude and ChatGPT. Convert one entity, including opening balances, fixed assets and tie-out. Use an optional account code map from bulk chart templates to carry across reviewed mappings.
+- **Bulk chart templates** for Claude. Group Xero charts into shared templates, review and save them, and export an account code map for each entity.

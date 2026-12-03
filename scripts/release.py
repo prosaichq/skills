@@ -11,8 +11,8 @@ from pathlib import Path
 
 CONVERSION = "prosaic-xero-conversion"
 BULK = "prosaic-xero-chart-templates"
-CONVERSION_SOURCE = f"{CONVERSION}-v6"
-BULK_PROJECT = "prosaic-bulk-chart-template-v3"
+BULK_PROJECT = "prosaic-bulk-chart-template"
+RELEASE_TAG = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 BULK_SOURCE = f"{BULK_PROJECT}/skills/{BULK}"
 CONVERSION_FILES = (
     "SKILL.md",
@@ -50,7 +50,7 @@ REPOSITORY_FILES = {
     f"{BULK_SOURCE}/scripts/test_review_workflow.py",
 }
 APPROVED_FILES = REPOSITORY_FILES | {
-    f"{CONVERSION_SOURCE}/{name}" for name in CONVERSION_FILES
+    f"{CONVERSION}/{name}" for name in CONVERSION_FILES
 } | {f"{BULK_SOURCE}/{name}" for name in BULK_FILES}
 
 PRIVATE_PATTERNS = {
@@ -120,20 +120,19 @@ def write_zip(destination, entries):
 
 
 def build(files, tag, output):
-    match = re.fullmatch(rf"({CONVERSION}|{BULK})-(v[1-9][0-9]*)", tag)
-    if not match:
-        raise ValueError(f"Invalid release tag: {tag}")
-    skill, version = match.groups()
+    if not re.fullmatch(RELEASE_TAG, tag):
+        raise ValueError(f"Expected a release tag in vMAJOR.MINOR.PATCH format, got: {tag}")
     notes = release_notes(files["changelog.md"].decode("utf-8"), tag)
     output.mkdir(parents=True, exist_ok=True)
-    if skill == CONVERSION:
-        source, filenames = CONVERSION_SOURCE, CONVERSION_FILES
-    else:
-        source, filenames = BULK_SOURCE, BULK_FILES
-    entries = {name: files[f"{source}/{name}"] for name in filenames}
-    write_zip(output / f"{tag}.zip", {f"{skill}/{name}": body for name, body in entries.items()})
-    if skill == CONVERSION:
-        write_zip(output / f"{skill}-chatgpt-{version}.zip", entries)
+    conversion = {name: files[f"{CONVERSION}/{name}"] for name in CONVERSION_FILES}
+    bulk = {name: files[f"{BULK_SOURCE}/{name}"] for name in BULK_FILES}
+    write_zip(output / f"{CONVERSION}-{tag}.zip", {
+        f"{CONVERSION}/{name}": body for name, body in conversion.items()
+    })
+    write_zip(output / f"{CONVERSION}-chatgpt-{tag}.zip", conversion)
+    write_zip(output / f"{BULK}-{tag}.zip", {
+        f"{BULK}/{name}": body for name, body in bulk.items()
+    })
     (output / f"{tag}.md").write_text(notes, encoding="utf-8")
 
 
@@ -147,17 +146,14 @@ def main():
     try:
         files = checked_index()
         if args.command == "build":
-            if args.tag:
-                tags = [args.tag]
-            else:
-                # Preview the newest entry for each skill.
-                headings = re.findall(r"(?m)^## (.+)$", files["changelog.md"].decode("utf-8"))
-                tags = [
-                    next((heading for heading in headings if heading.startswith(f"{skill}-v")), "")
-                    for skill in (CONVERSION, BULK)
-                ]
-            for tag in tags:
-                build(files, tag, args.output)
+            tag = args.tag
+            if not tag:
+                changelog = files["changelog.md"].decode("utf-8")
+                heading = re.search(rf"(?m)^## ({RELEASE_TAG})$", changelog)
+                if heading is None:
+                    raise ValueError("Add a version heading to changelog.md")
+                tag = heading[1]
+            build(files, tag, args.output)
     except (KeyError, ValueError) as error:
         parser.exit(1, f"{error}\n")
 

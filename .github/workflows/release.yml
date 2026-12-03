@@ -5,8 +5,7 @@ on:
   push:
     branches: [main]
     tags:
-      - prosaic-xero-conversion-v*
-      - prosaic-xero-chart-templates-v*
+      - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
   contents: read
@@ -23,10 +22,10 @@ jobs:
       - name: Test chart template scripts
         run: |
           python3 -m unittest discover \
-            -s prosaic-bulk-chart-template-v3/skills/prosaic-xero-chart-templates/scripts \
+            -s prosaic-bulk-chart-template/skills/prosaic-xero-chart-templates/scripts \
             -p test_group_charts.py
           python3 -m unittest discover \
-            -s prosaic-bulk-chart-template-v3/skills/prosaic-xero-chart-templates/scripts \
+            -s prosaic-bulk-chart-template/skills/prosaic-xero-chart-templates/scripts \
             -p test_review_workflow.py
 
   release:
