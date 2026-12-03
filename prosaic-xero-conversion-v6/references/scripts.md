@@ -1,0 +1,131 @@
+# Read the Xero exports with code
+
+Run from the skill folder with Python 3. The XLSX reader uses `openpyxl` in the same Python environment. CSV and JSON commands use the standard library. The script reads local files, performs no network requests, and leaves inputs untouched. Use a private working directory for generated files. `--out` writes a new file and prints counts and totals only. Use a fresh output path when rerunning.
+
+## Read the source files
+
+```sh
+python3 -I scripts/read_xero_exports.py trial-balance "Trial Balance.xlsx" --out trial.json
+python3 -I scripts/read_xero_exports.py chart "Chart of Accounts.csv" --out chart.json
+python3 -I scripts/read_xero_exports.py register "Fixed assets.csv" --balance-date 2026-03-31 --out register.json
+```
+
+| Command | Use this output |
+| --- | --- |
+| `trial-balance` | `asAt`, suggested next-day conversion date, `layout`, `rows` with code, name, type, source row key and debit/credit strings, `totals`, `isBalanced`, `bankRows`, `fxRows`, `fxRates`, currency when present, and year-to-date profit (loss if negative). Amounts are calculated from rows. |
+| `chart` | `hasReportCodeColumn`, `accounts` for the proposal, counts by type and row numbers for blank or unsupported codes, duplicates, bank rows and blank report codes. |
+| `register` | Registered `rows` through the cutoff, `excluded` with reasons, `warnings`, distinct `assetTypes` and totals for cost, accumulated depreciation and opening value. Use the day before **C** for the cutoff, including history conversions. |
+
+Each workbook should contain a single report period. A signed Xero balance is read as debit-positive. Use `--credit-positive` only if the export uses that convention. If the column layout or sign convention is unclear, ask for a standard Xero export or confirmation before proposing a journal. Codes stay as text, including leading zeros. Dates are returned as ISO calendar dates. Compare the source rows and dates for any exception. Use only explicit FX row markers. Marked rows are already in the report currency, so post the amounts shown. Check that the export's `reportCurrency` matches the entity's `currency`, and ask the accountant only if they differ or the export does not state one.
+
+## Check a saved Charts V2 template
+
+1. Before Approval 1, pass the full `chart.json` account list in source order to `propose_chart_template` with the workspace country. Save the response JSON privately as `proposal.json`.
+2. Save each page from `get_chart_template` for the same chart ID and page size. Request `fields: ["templateUpdatedAt", "code", "name", "mappedCode", "systemRole", "isSystem", "taxCodeValue", "reportGroupKey", "reportCategoryKey"]`. Use `includeLookups: false` when advertised. Keep the response envelope with its pagination and template version.
+3. If available, save `list_xero_report_mappings` as `report-mappings.json`. When the tool accepts `codes`, send the distinct nonblank report codes from the export in upper case. This comparison can flag a raw report-code difference even if the proposal could not use that placement. Omit `--report-mappings` if the lookup is unavailable. Use the saved proposal and template JSON payloads directly, including the `data` wrapper when present.
+
+```sh
+python3 -I scripts/read_xero_exports.py check-chart-template \
+  chart.json proposal.json template-page-1.json template-page-2.json \
+  --report-mappings report-mappings.json --out template-check.json
+```
+
+Add `--code-map FILE` after checking the [code map file](code-map.md). Explicit pairs keep first claim on their targets. Check and custom rows appear in `expectedCheck` and `expectedCustom`. A stale target or unlisted Xero-default row appears in `missing`. When `wrongTemplate.stop` is true, ask the one-question stop in [the code map guide](code-map.md#how-each-stage-uses-it).
+
+Pass every page. The command checks that all pages belong to the same template version. Where automatic matching is allowed, it tries exact code and then unique `mappedCode`. Review coverage, missing and ambiguous accounts, extra accounts, missing required system roles, tax mismatches and report placement differences. Treat `placementUnverified` and `taxUnverified` as open review items. Raw report-code placements and fallbacks are review evidence. Confirm which differences to keep and which to correct before approval. Keep the full report private.
+
+If the proposal tool is unavailable, compare coverage, roles and report placements from the saved template and workspace mapping lookup when available. Record which checks need manual review.
+
+## Build the approved opening journal
+
+Create a private JSON object keyed by each trial balance row's `key`. It usually equals the Xero code. Rows without a unique code, such as banks with blank codes, have keys such as `@row-35`. Give each key the actual approved Prosaic account code after any bank account creation. Include every source row. For an approved combination, give those rows the same target and show the combination in the review.
+
+```json
+{"010":"080","416":"416","@row-35":"090"}
+```
+
+```sh
+python3 -I scripts/read_xero_exports.py build-journal trial.json mapping.json \
+  --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out opening.json
+```
+
+Add `--dimension-option-id ID` for each required option that applies to every line. Add `--narration` if the accountant approved different wording. The output's `journal` is the `create_journal` input with numeric amounts, date, `autoPost: true`, No GST tax mode, and compact receipt fields. Omit `fields` if the available connector has the older schema. Check `lineCount` and `totals` against the approved table. The command fails if a row lacks a mapping, the journal is unbalanced, or there are no lines to post. Zero lines stay out of the journal.
+
+`comparison` is the input fragment for `compare_trial_balance`. It contains decimal-string source amounts and an explicit mapping to Prosaic codes. For approved combinations it nets those source rows to one comparison row per target and records the original keys in `combinations`. The posted journal keeps the individual source lines.
+
+## Check an approved mapping against Prosaic
+
+Prefer the connector comparison. As a fallback save the ungrouped Prosaic trial balance JSON for the same basis and dates, including zero balances and at least `accountCode`, `debitBalance` and `creditBalance` inside `accountGroups[].accounts`.
+
+```sh
+python3 -I scripts/read_xero_exports.py compare opening.json prosaic-trial-balance.json --out tie-out.json
+python3 -I scripts/read_xero_exports.py compare trial.json prosaic-trial-balance.json \
+  --mapping mapping.json --out tie-out-from-source.json
+```
+
+Read `differences`, `missingInProsaic`, `extraInProsaic` and side totals before reporting a tie. Compare report placement separately. Use `--tolerance 0.01` only for an approved tolerance. A balanced export is a prerequisite, not evidence that the Prosaic accounts match. Use test data when rehearsing writes, and ask separately before cleaning up any temporary entity.
+
+## Check a code map file
+
+Run this when a code map file is attached. It covers checks 1, 3 and 4 of [the code map guide](code-map.md#checks-before-the-file-is-trusted), and seeds the opening-balance mapping.
+
+```sh
+python3 -I scripts/read_xero_exports.py code-map "Example Entity.json" \
+  --entity "Example Entity" --chart chart.json \
+  --template-pages template-page-1.json template-page-2.json \
+  --trial trial.json --out code-map-check.json
+```
+
+`--entity` is this client's name. All other options are optional, and a check is skipped when its input is missing.
+
+| Output | Meaning |
+| --- | --- |
+| `checks` | Version and entity name checks, `templateId`, `tier`, `legalFormUnclear`, `likelyNotGstRegistered`, and any `templateCodesClaimedTwice` or `templateCodesMissing` when detected |
+| `fallback` | Reasons the file cannot be trusted. Empty when it can |
+| `newInXero` | Non-bank accounts in the chart export that the file does not list |
+| `counts` | Linked, to check, custom, unused, own names, mapped codes, and mapped codes that do not fit |
+| `mappingSeed` | Trial Balance row key to template code, for usable pairs in this client's `map`. Pass the template pages to check whether each target still exists. |
+| `customRows`, `unresolvedRows`, `bankRows` | Trial Balance rows still needing the created custom account, a decision, or the bank mapping |
+| `isTrusted` | True when `fallback` and `newInXero` are both empty |
+
+Check 2 (the template exists) needs `get_chart_template`. Run it separately.
+
+## Check a General Ledger before import
+
+Run this before the accountant imports history. It reads the General Ledger Detail export (xlsx or csv), checks it, and rolls the opening Trial Balance forward through the ledger to the final Trial Balance. A tied roll-forward means the tie-out after import should pass.
+
+```sh
+python3 -I scripts/read_xero_exports.py gl-check "General Ledger Detail.xlsx" \
+  --opening-tb opening-trial.json --final-tb final-trial.json \
+  --chart chart.json --mapping mapping.json \
+  --conversion-date 2026-04-01 --fy-start-month 4 --out gl-check.json
+```
+
+`--opening-tb` is the Trial Balance at **B**, and `--final-tb` is the one at the day before **C**, both read with `trial-balance`. `--mapping` is the approved mapping (Xero code or bank name to Prosaic code, bank rows by name too). All options except the file are optional. Leave out what you do not have yet, and the matching checks are skipped. `--fy-start-month` is the client's financial year start month (default 4 for NZ).
+
+| Output | Meaning |
+| --- | --- |
+| `from`, `to`, `lineCount`, `journalCount` | Date range and size. Over 20,000 lines or 10 MB means split by financial year (`importLimits`). |
+| `unbalancedJournals`, `linesWithoutJournalId` | Both should be empty or zero. |
+| `accountsNotInChart` | Ledger accounts missing from the chart. Resolve before import. |
+| `bankAccounts` | Bank rows have a blank Account Code in the ledger. Map them by name. |
+| `gstLinesOnOrAfterConversion` | Should be 0. |
+| `importAccounts`, `accountsWithoutTarget` | Every ledger account with its line count, net amount and mapped target. List the unmapped ones for the accountant. |
+| `rollForward` | Opening balance plus ledger movement against the final Trial Balance, per account. Retained earnings includes closed-year profit and loss. `differences` should be empty or explained, and `isTied` is true when they are. |
+
+A difference that only moves amounts between profit and loss and retained earnings, and nets to zero, is usually a year-end currency revaluation. Show it to the accountant, record it, and accept it only on their approval. The console summary prints counts only. Keep the JSON private.
+
+## Read report categories
+
+Prefer [connector filters and fields](posting.md#look-up-report-categories). If those options are unavailable, save the full `list_report_categories` response privately and read it with code:
+
+```sh
+python3 -I scripts/read_xero_exports.py categories report-categories.json --find software
+python3 -I scripts/read_xero_exports.py categories report-categories.json --group exp.operating
+```
+
+`--find` matches words in category names or keys. `--group` shows only categories allowed under that group key. Each matched category lists its allowed groups and default group. With neither filter, the script prints the groups and the category count.
+
+## Check that the exports belong together
+
+Use code to compare the nonblank Trial Balance codes with `accounts[].code` from the chart output. Compare blank-code bank rows by name, using trimmed, case-insensitive names as candidates. Show coverage gaps as exceptions, and ask the accountant to confirm the export set or approve a resolution. Use the approved entity mapping for posting, including any agreed bank or suspense destination.

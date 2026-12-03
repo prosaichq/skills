@@ -1,0 +1,53 @@
+name: Check and release skills
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags:
+      - prosaic-xero-conversion-v*
+      - prosaic-xero-chart-templates-v*
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check source and build ZIPs
+        run: python3 scripts/release.py build
+      - name: Test chart template scripts
+        run: |
+          python3 -m unittest discover \
+            -s prosaic-bulk-chart-template-v3/skills/prosaic-xero-chart-templates/scripts \
+            -p test_group_charts.py
+          python3 -m unittest discover \
+            -s prosaic-bulk-chart-template-v3/skills/prosaic-xero-chart-templates/scripts \
+            -p test_review_workflow.py
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build tagged release from main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          python3 scripts/release.py build --tag "$GITHUB_REF_NAME"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file "dist/$GITHUB_REF_NAME.md"

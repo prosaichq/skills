@@ -1,0 +1,5 @@
+entity,legal_form,industry,gst_registered
+Example Company Limited,company,building,yes
+Example Sole Trader,sole trader,hairdressing,no
+Example Partnership,partnership,dairy farming,yes
+Example Trust,trust,rental property,no
