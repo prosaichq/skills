@@ -104,7 +104,7 @@ Map every trial balance row to an account code in the entity chart:
 
 **One approval.** Open with this short explanation:
 
-> I've matched your trial balance to the chart template and adjusted this entity's chart to fit. That can mean renaming placeholder accounts, adding accounts the template doesn't have, and combining duplicate or unnecessary ones. The template itself doesn't change. Everything I'm proposing is below, so tell me if you'd like anything kept separate.
+> I've matched your trial balance to the chart template. Once you approve, I'll adjust this entity's chart to fit. That can mean renaming placeholder accounts, adding accounts the template doesn't have, and combining duplicate or unnecessary ones. The template itself doesn't change. Everything I'm proposing is below, so tell me if you'd like anything kept separate.
 
 Then show in chat:
 - Setup: workspace, entity name, legal form, template, NZBN, industry code, C, GST registered.
