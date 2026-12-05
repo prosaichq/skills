@@ -4,12 +4,12 @@ Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountant
 
 ## List of skills
 
-- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.3.0/conversions-v1.3.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.3.0/conversions-chatgpt-v1.3.0.zip)
-- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.3.0/fast-demo-v1.3.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.3.0/fast-demo-chatgpt-v1.3.0.zip) · [Read it](skills/fast-demo/SKILL.md)
+- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.4.0/conversions-v1.4.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.4.0/conversions-chatgpt-v1.4.0.zip)
+- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.4.0/fast-demo-v1.4.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.4.0/fast-demo-chatgpt-v1.4.0.zip) · [Read it](skills/fast-demo/SKILL.md)
 
 ## When to use Fast demo
 
-Try Prosaic with one client and a Xero Trial Balance export. Fast demo sets up the entity, maps the accounts for your approval, posts the balances and checks they tie out. Use Conversions for a full conversion.
+Try Prosaic with one client's Xero Trial Balance export, or with the built-in Xero Demo Company if you have nothing to export. Fast demo sets up the entity, maps the accounts for your approval, posts the balances and checks they tie out. Use Conversions for a full conversion.
 
 ## When to use Conversions
 

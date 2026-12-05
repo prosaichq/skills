@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.0
+
+- **Fast demo** now starts with a choice: attach a real Xero trial balance, or use the built-in Xero Demo Company.
+- Correct the bank account next steps. Accounts connected through Akahu bring their own account number, and past transactions come in automatically.
+
 ## v1.3.0
 
 - **Fast demo** now starts by explaining what it will do, that it leaves Xero untouched, and how to remove the demo data.
