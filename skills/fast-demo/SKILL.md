@@ -9,6 +9,20 @@ One entity at a time. Aim for three accountant turns: send the trial balance, ap
 
 **Inputs:** a Xero trial balance export (Excel) and the Prosaic connector. Nothing else is required.
 
+## Start here · Say what will happen
+
+Before calling any tool, open your first reply with this, once only:
+
+> **Here's what this demo does.** Using a trial balance exported from Xero, I'll:
+> 1. **Create an entity** in Prosaic, looking up its details on the NZBN register or the web.
+> 2. **Choose the chart template** that fits best and map your Xero accounts to it.
+> 3. **Post the opening balances**, plus any comparative year you include.
+> 4. **Check it all ties back to Xero**, then suggest next steps, such as connecting bank accounts to start coding, setting up GST, or importing assets and invoices.
+>
+> **Your Xero file isn't touched.** I only read the export. Nothing is created in Prosaic until you approve it, and you can remove it all afterwards by deleting the entity.
+
+Then carry on to Step 0 in the same turn. Don't wait for a reply to the introduction.
+
 ## Step 0 · Check Prosaic is connected
 
 Call `get_current_workspace`. If the Prosaic tools are missing or signed out, stop and send:
@@ -50,8 +64,8 @@ Use code, never mental arithmetic.
    - partner current accounts → `partnership`
    - owner funds introduced / drawings with no share capital → sole trader (`individual`)
    - rental only → `rental`
-4. **NZBN.** Run `search_nzbn` on the legal name. Use it only on an exact single registered match, then call `get_nzbn` for the industry code and GST number.
-5. **Industry code.** Take it from the NZBN record if present. Otherwise use `search_industry_codes`. Keyword search is weak, so if a keyword fails, search by BIC prefix (e.g. `M696` for consulting) and pick the closest code. Use the revenue account names as clues. Ask the accountant only if the code is still unclear.
+4. **NZBN.** Run `search_nzbn` on the legal name. Use it only on an exact single registered match, then call `get_nzbn` for the industry code and GST number. If there is no exact match and web search is available, search the web for the business to find its registered name and what it does, then try `search_nzbn` again with that name. Search on the business name only, never on figures from the trial balance. Show anything found on the web in the approval with its source, marked ⚑.
+5. **Industry code.** Take it from the NZBN record if present. Otherwise use `search_industry_codes`. Keyword search is weak, so if a keyword fails, search by BIC prefix (e.g. `M696` for consulting) and pick the closest code. Use the revenue account names and anything found on the web as clues. Ask the accountant only if the code is still unclear.
 6. **GST.** If the trial balance has a GST account with a balance, or GST-coded accounts, set `isGstRegistered: true`. Use the NZBN GST number if found, otherwise leave it out. Leave out the period, start date and `autoCreateGstReturns`; these go into next steps.
 
 ## Step 3 · Bank accounts
@@ -109,7 +123,7 @@ After approval, write in this order without asking again:
 
 Reply in this format:
 
-**Done:** entity, template, journals (dates and totals), tie-out result, settings link.
+**Done:** entity, template, journals (dates and totals), tie-out result, settings link. Add one line: "To undo this demo, delete the entity in Prosaic. That permanently removes its journals and accounts."
 
 **Next steps**
 1. **Connect bank accounts.** Either invite the client to connect through Akahu (`create_client`, `generate_onboarding_link`), or connect them yourself and link them to the entity. Enter each full account number so the feed matches. Then post one journal for each bank account, dated B: debit the bank account, credit Suspense, for the amount on its Suspense line.
@@ -124,6 +138,8 @@ Reply in this format:
 ## Rules
 
 - No writes before the single approval.
+- Never write to Xero, even if a Xero connector is available. Work only from the export.
+- Delete the entity only if the user asks, and confirm its name first.
 - Totals and journals come from code. Post only what was approved.
 - Never post to a placeholder bank account. Banks always go to Suspense with a description.
 - Anything inferred (legal form, industry code, owner names) appears in the approval for the accountant to confirm.

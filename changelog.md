@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.0
+
+- **Fast demo** now starts by explaining what it will do, that it leaves Xero untouched, and how to remove the demo data.
+- Fast demo can look a business up on the web when the NZBN register has no exact match.
+
 ## v1.2.0
 
 - Add **Fast demo** for Claude and ChatGPT. Move one Xero client into Prosaic from a trial balance export, with one approval before anything is written.
