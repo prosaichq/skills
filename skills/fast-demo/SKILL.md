@@ -39,12 +39,12 @@ Call `get_current_workspace`. If the Prosaic tools are missing or signed out, st
 
 > **1. Check your plan.** Creating the demo needs ChatGPT on the web in a Business, Enterprise or Edu workspace with custom app write access. Pro can only read from Prosaic. If that isn't you, run this demo in Claude instead.
 > **2. Get a Prosaic workspace.** If you don't have one, start a free trial at https://app.prosaic.works and sign in.
-> **3. Connect Prosaic to ChatGPT.** Open **Plugins → Add → Add custom MCP server**. Name `Prosaic`, connection **Server URL**, URL `https://mcp.prosaic.works/mcp`, authentication **OAuth**. Create it, then sign in to Prosaic when prompted.
+> **3. Connect Prosaic to ChatGPT.** Open **Plugins → Add → Add custom MCP server**. Name `Prosaic`, connection **Server URL**, URL `https://mcp.prosaic.works/mcp`, authentication **OAuth**. Create it, then sign in to Prosaic when prompted. On Business or Enterprise, an owner or admin may need to add the server and turn on write tools.
 > **4. Come back to a regular chat** and @mention Prosaic. Mention it again in later messages if I can't reach it.
 > Guide: https://help.prosaic.works/article/81-connecting-prosaic-to-ai-assistants
 > Never paste a password or token into the chat.
 
-In ChatGPT, check that the Prosaic write tools (`create_entity`, `create_journal`) are available before asking for the trial balance. If only read tools are available, say so and send the plan note above. ChatGPT may also ask the user to confirm each write, so mention that when they approve.
+In ChatGPT, check that the Prosaic write tools (`create_entity`, `create_journal`) are available before asking for the trial balance. If only read tools are available, or the user can't add the server, tell them a workspace owner or admin needs to add Prosaic and enable write tools. Suggest Claude only when they are on Pro, or when an admin can't enable writes. ChatGPT may also ask the user to confirm each write, so mention that when they approve.
 
 Once connected, confirm the workspace name and carry on. If the connection still fails, check https://mcp.prosaic.works/health and ask the user to reconnect.
 
@@ -70,7 +70,7 @@ Use code, never mental arithmetic.
 ## Step 2 · Organisation and entity
 
 1. Prosaic: run `get_current_workspace`. If `otherWorkspaceCount` > 0 and the accountant hasn't named a workspace, state the assumed workspace in the approval.
-2. Check that no entity with this name already exists (`list_entities`). If one does, ask whether to create a second one with "(demo 2)" after its name, or delete the existing one first. Delete only an entity the user confirms is an earlier demo, and wait until `list_entities` no longer shows it.
+2. Check that no entity with this name already exists (`list_entities`). If one does, ask whether to create a second one with "(demo 2)" after its name. Do not delete or rename the existing entity here.
 3. **Legal form.** Infer it from the name and equity accounts, and show it in the approval:
    - "Limited" / "Ltd", or Share Capital → `company`
    - beneficiary accounts, Trust Capital, or "Trust" in the name → `trust`
