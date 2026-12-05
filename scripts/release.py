@@ -36,6 +36,7 @@ SKILL_FILES = (
     "scripts/read_xero_exports.py",
     "scripts/rows_to_payloads.py",
 )
+PACKAGES = {SKILL: SKILL_FILES, "fast-demo": ("SKILL.md",)}
 REPOSITORY_FILES = {
     ".github/workflows/release.yml",
     ".githooks/pre-commit",
@@ -50,7 +51,9 @@ REPOSITORY_FILES = {
     f"{SKILL_SOURCE}/scripts/test_review_page.py",
     f"{SKILL_SOURCE}/scripts/test_review_workflow.py",
 }
-APPROVED_FILES = REPOSITORY_FILES | {f"{SKILL_SOURCE}/{name}" for name in SKILL_FILES}
+APPROVED_FILES = REPOSITORY_FILES | {
+    f"skills/{skill}/{name}" for skill, names in PACKAGES.items() for name in names
+}
 
 PRIVATE_PATTERNS = {
     "email address": r"[\w.+%-]+@[\w.-]+\.[a-z]{2,}",
@@ -131,11 +134,12 @@ def build(files, tag, output):
         raise ValueError(f"Expected a release tag in vMAJOR.MINOR.PATCH format, got: {tag}")
     notes = release_notes(files["changelog.md"].decode("utf-8"), tag)
     output.mkdir(parents=True, exist_ok=True)
-    entries = {name: files[f"{SKILL_SOURCE}/{name}"] for name in SKILL_FILES}
-    write_zip(output / f"{SKILL}-{tag}.zip", {
-        f"{SKILL}/{name}": body for name, body in entries.items()
-    })
-    write_zip(output / f"{SKILL}-chatgpt-{tag}.zip", entries)
+    for skill, names in PACKAGES.items():
+        entries = {name: files[f"skills/{skill}/{name}"] for name in names}
+        write_zip(output / f"{skill}-{tag}.zip", {
+            f"{skill}/{name}": body for name, body in entries.items()
+        })
+        write_zip(output / f"{skill}-chatgpt-{tag}.zip", entries)
     (output / f"{tag}.md").write_text(notes, encoding="utf-8")
 
 

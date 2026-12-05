@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0
+
+- Add **Fast demo** for Claude and ChatGPT. Move one Xero client into Prosaic from a trial balance export, with one approval before anything is written.
+
 ## v1.1.0
 
 - Install one Conversions skill for Claude or ChatGPT. It routes between a single-entity conversion, shared chart template creation and batch planning.

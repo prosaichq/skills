@@ -4,11 +4,16 @@ Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountant
 
 ## List of skills
 
-- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.1.0/conversions-v1.1.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.1.0/conversions-chatgpt-v1.1.0.zip)
+- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.2.0/conversions-v1.2.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.2.0/conversions-chatgpt-v1.2.0.zip)
+- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.2.0/fast-demo-v1.2.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.2.0/fast-demo-chatgpt-v1.2.0.zip) · [Read it](skills/fast-demo/SKILL.md)
+
+## When to use Fast demo
+
+Try Prosaic with one client and a Xero Trial Balance export. Fast demo sets up the entity, maps the accounts for your approval, posts the balances and checks they tie out. Use Conversions for a full conversion.
 
 ## When to use Conversions
 
-Install one skill for all of these scenarios. For each entity, export the Chart of Accounts from Xero with the **Report Code** column. For an entity conversion, also export the Trial Balance. If the entity has fixed assets, export its fixed asset register.
+Install Conversions for all of these scenarios. For each entity, export the Chart of Accounts from Xero with the **Report Code** column. For an entity conversion, also export the Trial Balance. If the entity has fixed assets, export its fixed asset register.
 
 - **Convert one entity.** Use a suitable saved chart template or choose one before bringing across opening balances and fixed assets. You can also include comparatives, transaction history or eligible unpaid invoices.
 - **Set up shared chart templates.** Review several clients’ charts together and decide which Prosaic standard templates to use and where the firm needs a new shared template.
