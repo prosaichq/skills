@@ -1,27 +1,35 @@
 ---
 name: fast-demo
-description: Fast demo of moving one Xero client into Prosaic from a trial balance export alone. Use when someone asks for the Prosaic fast demo, or wants a quick first pass with only a Xero trial balance. Sets up the entity, maps the chart, posts opening and movement balances, ties out, then lists next steps. For a full conversion, several entities or shared chart templates, use the conversions skill.
+description: Fast demo of moving one Xero client into Prosaic from a trial balance alone, using either a real client's export or the built-in Xero Demo Company. Use when someone asks for the Prosaic fast demo, or wants a quick first pass with only a Xero trial balance. Sets up the entity, maps the chart, posts opening and movement balances, ties out, then lists next steps. For a full conversion, several entities or shared chart templates, use the conversions skill.
 ---
 
 # Fast demo: Xero → Prosaic
 
-One entity at a time. Aim for three accountant turns: send the trial balance, reply "Go", receive the next steps. Make sensible recommendations and keep moving. Stop for a question only when a wrong guess would put data in the wrong place.
+One entity at a time. Aim for three accountant turns: choose the trial balance, reply "Go", receive the next steps. Make sensible recommendations and keep moving. Stop for a question only when a wrong guess would put data in the wrong place.
 
-**Inputs:** a Xero trial balance export (Excel) and the Prosaic connector. Nothing else is required.
+**Inputs:** the Prosaic connector, and either a Xero trial balance export (Excel) or the built-in Demo Company trial balance below. Nothing else is required.
 
 ## Start here · Say what will happen
 
 Before calling any tool, open your first reply with this, once only:
 
-> **Here's what this demo does.** Using a trial balance exported from Xero, I'll:
+> **Here's what this demo does.** Using a Xero trial balance, I'll:
 > 1. **Create an entity** in Prosaic, looking up its details on the NZBN register or the web.
 > 2. **Choose the chart template** that fits best and map your Xero accounts to it.
 > 3. **Post the opening balances**, plus any comparative year you include.
 > 4. **Check it all ties back to Xero**, then suggest next steps, such as connecting bank accounts to start coding, setting up GST, or importing assets and invoices.
 >
-> **Your Xero file isn't touched.** I only read the export. Nothing is created in Prosaic until you approve it, and you can remove it all afterwards by deleting the entity.
+> **Your Xero file isn't touched.** I only read the trial balance. Nothing is created in Prosaic until you approve it, and you can remove it all afterwards by deleting the entity.
 
-Then carry on to Step 0 in the same turn. Don't wait for a reply to the introduction.
+If no trial balance is attached and the user hasn't already chosen, add this straight after the introduction:
+
+> ### Which trial balance would you like to use?
+> - **Your own:** attach a client's Xero trial balance to test this on real data.
+> - **Demo Company:** reply **"Demo"** and I'll use Xero's Demo Company (NZ). Nothing to export.
+
+If the app can show buttons or a multiple-choice question, offer the two choices that way.
+
+Then carry on to Step 0 in the same turn. If a trial balance is attached, or the user already asked for the Demo Company, don't ask. Keep going. Otherwise, finish Step 0, then wait for their choice before Step 1.
 
 ## Step 0 · Check Prosaic is connected
 
@@ -50,12 +58,39 @@ Once connected, confirm the workspace name and carry on. If the connection still
 
 ## Step 0b · Get the trial balance
 
-If none is attached, send these instructions and wait:
+**Their own.** If they choose this and nothing is attached, send these instructions and wait:
 
 > In Xero: **Accounting → Reports → Trial Balance**.
 > Set the date to the last day of the most recent full financial year (e.g. 31 March 2026).
 > Optional: under **Compare with**, choose **1 year** to bring a comparative year across.
 > Click **Update**, then **Export → Excel**, and attach the file here.
+
+**Demo Company.** Use this trial balance exactly as written. Don't look for another copy.
+
+Organisation: `Demo Company (NZ)`. As at: `31 March 2026`. No comparative year.
+
+```csv
+Account Code,Account,Account Type,Debit,Credit
+200,Sales,Revenue,,3043.46
+260,Other Revenue,Revenue,,3652.17
+412,Consulting & Accounting,Overhead,3600.00,
+445,"Light, Power, Heating",Overhead,482.17,
+453,Office Expenses,Overhead,8000.00,
+461,Printing & Stationery,Overhead,512.00,
+090,Business Bank Account,Bank,,2652.32
+820,GST,Current Liability,884.76,
+840,Historical Adjustment,Current Liability,,4130.98
+Total,,,13478.93,13478.93
+```
+
+Show it to the user as a table, with the organisation and date above it. Then carry on to the summary in Step 5 in the same turn, without asking them to confirm the figures.
+
+**Demo Company settings.** Use these whenever the organisation name starts with "Demo Company", including when the user attaches their own export of it. They replace the matching parts of Steps 2 and 4:
+
+- Entity type `company`, `isGstRegistered: true`, `gstNumber: "111111111"`. Show it as 111-111-111, but send digits only. It is a placeholder, so never turn on automatic GST returns for this entity.
+- Industry code `M696205` (Business consultant service).
+- Skip the NZBN and web lookups, and leave `nzbn` out. In the summary, show NZBN as "not needed for the demo".
+- Chart template: use one with "Demo Company" in its name, such as "Xero Demo Company" or "Xero | Demo Company". New workspaces may not have one. If so, use the **Company** template and say so in the summary.
 
 ## Step 1 · Parse the trial balance
 
@@ -63,11 +98,14 @@ Use code, never mental arithmetic.
 
 - Header: line 2 is the **organisation name**, line 3 is **"As at <date>"**.
 - Columns: `Account Code`, `Account`, `Account Type`, `Debit - Year to date`, `Credit - Year to date`, then optional comparative columns (signed balances: debit positive, credit negative).
-- Skip the header and total rows. Give blank-code bank rows a key such as `BANK:<name>`.
+- Keep account codes as text, so `090` keeps its leading zero.
+- Skip the header and total rows. Add up the totals yourself, because the exported Total row can read as 0. Ignore a comparative column where every balance is zero. Give blank-code bank rows a key such as `BANK:<name>`.
 - Check that every period balances to the cent before going on.
 - Dates: balance date **B** = the "As at" date. Conversion date **C** = B + 1 day. The financial year starts in the month after B (31 March means an April start). Comparative dates are the column headers.
 
 ## Step 2 · Organisation and entity
+
+For the Demo Company, use its settings from Step 0b for items 3 to 6.
 
 1. Prosaic: run `get_current_workspace`. If `otherWorkspaceCount` > 0 and the accountant hasn't named a workspace, state the assumed workspace in the approval.
 2. Check that no entity with this name already exists (`list_entities`). If one does, ask whether to create a second one with "(demo 2)" after its name, or delete the existing one first. Delete only an entity the user confirms is an earlier demo, and wait until `list_entities` no longer shows it.
@@ -85,12 +123,13 @@ Use code, never mental arithmetic.
 
 - Bank rows have type **Bank**, often with a blank code.
 - Don't create bank accounts or placeholder bank chart accounts. Post each bank balance to **Suspense** on its own journal line (see Step 5).
-- Bank accounts are connected after conversion through Akahu (next steps).
+- Bank accounts are connected after conversion (next steps).
 
 ## Step 4 · Choose a template
 
 - `list_chart_templates`, then read the candidate with `get_chart_template`.
-- Match on legal form first, then owner-account structure, then coverage of accounts with balances.
+- For the Demo Company, use the template rule in Step 0b.
+- Otherwise, match on legal form first, then owner-account structure, then coverage of accounts with balances.
 - Recommend one template and say why in a single line.
 
 ## Step 5 · Map, then propose
@@ -157,14 +196,24 @@ Reply in this format:
 **Done:** entity, template, journals (dates and totals), tie-out result, settings link. Add one line: "To undo this demo, delete the entity in Prosaic. That permanently removes its journals and accounts."
 
 **Next steps**
-1. **Connect bank accounts.** Either invite the client to connect through Akahu (`create_client`, `generate_onboarding_link`), or connect them yourself and link them to the entity. Enter each full account number so the feed matches. Then post one journal for each bank account, dated B: debit the bank account, credit Suspense, for the amount on its Suspense line.
-2. **Set up GST.** Add the GST number (or use the one from the NZBN record), the filing period and the start date (on or after C). Then decide whether to turn on automatic GST returns.
+1. **Connect bank accounts.** Invite your client to connect their bank accounts, or connect your own. Assign the accounts to this entity, then post the opening balance journals from Suspense to each bank account. Prosaic brings in past transactions automatically, so you can start coding from the conversion date.
+2. **Set up GST.** For the Demo Company, say that 111-111-111 is a placeholder and skip the rest of this step. Otherwise, add the GST number (or use the one from the NZBN record), the filing period and the start date (on or after C). Then decide whether to turn on automatic GST returns.
 3. **Review the flagged mapping calls:** list the ⚑ items in one line.
 
 **Optional**
 - **Open invoices and bills at C:** Export **Invoices → Awaiting Payment** and **Bills → Awaiting Payment** from Xero as at B and attach them. Offer to create them in Prosaic and post the AR/AP reversal journal to sales and expenses. If AR and AP are zero in the trial balance, say there's nothing to bring across.
 - **Fixed assets:** Export the register from Xero (**Accounting → Fixed assets → Export**) as at B and attach it, then import with `import_fixed_assets` and activate with `activate_fixed_assets`. Opening cost and accumulated depreciation are already posted, so importing posts nothing new.
 - **Transaction history:** Export **General Ledger Detail** from Xero (B's financial year, all columns, no grouping) and import it in Prosaic under **Journals → Import → History from another system**. This replaces the movement journal for that year.
+
+## If the user goes on to connect bank accounts
+
+This is guidance for you. Don't include it in the Step 7 reply.
+
+- To invite a client, use `create_client` and `generate_onboarding_link`. Accounts connected through Akahu bring their account number with them, so don't ask anyone to enter it.
+- Assign connected accounts with `link_bank_accounts`. Each must belong to a client of the entity.
+- Offer to post the opening balance journals once the accounts are assigned. Post one for each bank account, dated B, for the amount on its Suspense line. For money in the bank, debit the bank account and credit Suspense. For an overdrawn account, do the reverse. Show the journal and get a yes before posting.
+- Prosaic requests up to 24 months of history when an account is first connected. Banks may supply less. Transactions before C are hidden. If C is more than 24 months ago, say that earlier transactions may need a CSV import.
+- For the Demo Company, the user can connect a real account to see the feed working, but its balance won't match the demo. Leave the demo balance in Suspense unless they ask to move it.
 
 ## Rules
 
