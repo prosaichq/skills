@@ -21,7 +21,9 @@ Before calling any tool, open your first reply with this, once only:
 >
 > **Your Xero file isn't touched.** I only read the trial balance. Nothing is created in Prosaic until you approve it, and you can remove it all afterwards by deleting the entity.
 
-If no trial balance is attached and the user hasn't already chosen, add this straight after the introduction:
+Then carry on to Step 0 in the same turn. Don't wait for a reply to the introduction.
+
+After Step 0 succeeds, if no trial balance is attached and the user hasn't already chosen, ask:
 
 > ### Which trial balance would you like to use?
 > - **Your own:** attach a client's Xero trial balance to test this on real data.
@@ -29,7 +31,7 @@ If no trial balance is attached and the user hasn't already chosen, add this str
 
 If the app can show buttons or a multiple-choice question, offer the two choices that way.
 
-Then carry on to Step 0 in the same turn. If a trial balance is attached, or the user already asked for the Demo Company, don't ask. Keep going. Otherwise, finish Step 0, then wait for their choice before Step 1.
+If a trial balance is attached, or the user already asked for the Demo Company, don't ask. Keep going. Otherwise wait for their choice before Step 1.
 
 ## Step 0 · Check Prosaic is connected
 
@@ -196,7 +198,7 @@ Reply in this format:
 **Done:** entity, template, journals (dates and totals), tie-out result, settings link. Add one line: "To undo this demo, delete the entity in Prosaic. That permanently removes its journals and accounts."
 
 **Next steps**
-1. **Connect bank accounts.** Invite your client to connect their bank accounts, or connect your own. Assign the accounts to this entity, then post the opening balance journals from Suspense to each bank account. Prosaic brings in past transactions automatically, so you can start coding from the conversion date.
+1. **Connect bank accounts.** For the Demo Company, say they can connect a real account to see the feed working, but leave the demo balance in Suspense because it won't match. Otherwise, invite your client to connect their bank accounts, or connect your own. Assign the accounts to this entity, then post the opening balance journals from Suspense to each bank account. Prosaic brings in past transactions automatically, so you can start coding from the conversion date.
 2. **Set up GST.** For the Demo Company, say that 111-111-111 is a placeholder and skip the rest of this step. Otherwise, add the GST number (or use the one from the NZBN record), the filing period and the start date (on or after C). Then decide whether to turn on automatic GST returns.
 3. **Review the flagged mapping calls:** list the ⚑ items in one line.
 
