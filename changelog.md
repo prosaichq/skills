@@ -3,6 +3,7 @@
 ## v1.3.0
 
 - **Fast demo** now starts by explaining what it will do, that it leaves Xero untouched, and how to remove the demo data.
+- The mapping approval explains how the entity chart is adjusted: renamed placeholders, new accounts and proposed combinations.
 - Fast demo can look a business up on the web when the NZBN register has no exact match.
 
 ## v1.2.0

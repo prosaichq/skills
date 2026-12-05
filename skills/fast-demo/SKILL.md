@@ -85,7 +85,7 @@ Use code, never mental arithmetic.
 Map every trial balance row to an account code in the entity chart:
 
 - Prefer the closest template account by meaning, not by code number.
-- **Combine** obvious duplicates (e.g. Web Costs into Computer Expenses). List every combination.
+- **Propose combining** duplicate accounts, or ones that don't need to be separate (e.g. Web Costs into Computer Expenses). List every combination so the accountant can keep any of them apart.
 - **Rename** template placeholders to the entity's real names (e.g. "Shareholder 1 Drawings" → "Alex Drawings"). Only rename the accounts that are used.
 - **Create custom entity accounts** (`create_chart_account`, with `mappedCode` set to the Xero code) only for balances the template genuinely can't hold. Find the reporting placement with `list_report_categories`.
 - Bank rows go to **Suspense**.
@@ -102,9 +102,13 @@ Map every trial balance row to an account code in the entity chart:
 - Two or more periods: an opening balance journal at the earliest date, then a movement journal at each later date. A movement journal holds the full P&L for that year plus the change in each balance sheet account. **Leave Retained Earnings out of movement journals**, because Prosaic rolls the prior-year result into it automatically.
 - Use `taxMode: "NO_TAX"` and give every line the entity's No GST `taxRateId` (from the `create_entity` response or `list_entities` → `taxRates`, code `NZ_GST_0_NONE`).
 
-**One approval.** Show in chat:
+**One approval.** Open with this short explanation:
+
+> I've matched your trial balance to the chart template and adjusted this entity's chart to fit. That can mean renaming placeholder accounts, adding accounts the template doesn't have, and combining duplicate or unnecessary ones. The template itself doesn't change. Everything I'm proposing is below, so tell me if you'd like anything kept separate.
+
+Then show in chat:
 - Setup: workspace, entity name, legal form, template, NZBN, industry code, C, GST registered.
-- Chart changes: renames and custom accounts.
+- Chart changes: renames, new accounts and proposed combinations. If there are none of a kind, say so.
 - Mapping table: Xero → Prosaic, with combinations and ⚑ calls.
 - Journal summary: date, line count, DR/CR totals, and the Suspense balance per bank.
 
