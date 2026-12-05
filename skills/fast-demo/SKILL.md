@@ -27,18 +27,18 @@ If none is attached, send these instructions and wait:
 
 > In Xero: **Accounting → Reports → Trial Balance**.
 > Set the date to the last day of the most recent full financial year (e.g. 31 March 2026).
-> Optional: under **Compare with**, choose **1 year** to bring a comparative year across.
-> Click **Update**, then **Export → Excel**, and attach the file here.
+> Leave **Compare with** off (one period only). Click **Update**, then **Export → Excel**, and attach the file here.
+> Optional comparative year: export a second Trial Balance the same way at the prior year-end (still no **Compare with**).
 
 ## Step 1 · Parse the trial balance
 
 Use code, never mental arithmetic.
 
 - Header: line 2 is the **organisation name**, line 3 is **"As at <date>"**.
-- Columns: `Account Code`, `Account`, `Account Type`, `Debit - Year to date`, `Credit - Year to date`, then optional comparative columns (signed balances: debit positive, credit negative).
+- Columns: `Account Code`, `Account`, `Account Type`, `Debit - Year to date`, `Credit - Year to date`. Each file is one period; never parse a Compare-with export (Xero replaces debit/credit with one net column per period).
 - Skip the header and total rows. Give blank-code bank rows a key such as `BANK:<name>`.
 - Check that every period balances to the cent before going on.
-- Dates: balance date **B** = the "As at" date. Conversion date **C** = B + 1 day. The financial year starts in the month after B (31 March means an April start). Comparative dates are the column headers.
+- Dates: balance date **B** = the latest "As at" date. Conversion date **C** = B + 1 day. The financial year starts in the month after B (31 March means an April start). Comparative dates are each file's "As at" date.
 
 ## Step 2 · Organisation and entity
 
@@ -112,14 +112,14 @@ Reply in this format:
 **Done:** entity, template, journals (dates and totals), tie-out result, settings link.
 
 **Next steps**
-1. **Connect bank accounts.** Either invite the client to connect through Akahu (`create_client`, `generate_onboarding_link`), or connect them yourself and link them to the entity. Enter each full account number so the feed matches. Then post one journal for each bank account, dated B: debit the bank account, credit Suspense, for the amount on its Suspense line.
+1. **Connect bank accounts.** Either invite the client to connect through Akahu (`create_client`, `generate_onboarding_link`), or connect them yourself and link them to the entity. Enter each full account number so the feed matches. Then post one journal for each bank account, dated B, reversing its Suspense line: if Suspense was debited (positive bank), debit the bank and credit Suspense; if Suspense was credited (overdraft), debit Suspense and credit the bank.
 2. **Set up GST.** Add the GST number (or use the one from the NZBN record), the filing period and the start date (on or after C). Then decide whether to turn on automatic GST returns.
 3. **Review the flagged mapping calls:** list the ⚑ items in one line.
 
 **Optional**
 - **Open invoices and bills at C:** Export **Invoices → Awaiting Payment** and **Bills → Awaiting Payment** from Xero as at B and attach them. Offer to create them in Prosaic and post the AR/AP reversal journal to sales and expenses. If AR and AP are zero in the trial balance, say there's nothing to bring across.
 - **Fixed assets:** Export the register from Xero (**Accounting → Fixed assets → Export**) as at B and attach it, then import with `import_fixed_assets` and activate with `activate_fixed_assets`. Opening cost and accumulated depreciation are already posted, so importing posts nothing new.
-- **Transaction history:** Export **General Ledger Detail** from Xero (B's financial year, all columns, no grouping) and import it in Prosaic under **Journals → Import → History from another system**. This replaces the movement journal for that year.
+- **Transaction history:** Only when a comparative opening was posted at the earlier year-end. First void or reverse the movement journal for B's year, then export **General Ledger Detail** from Xero (B's financial year, all columns, no grouping) and import it under **Journals → Import → History from another system**. Skip after a one-period opening: that journal already holds the year-end balances. For a full history conversion from an earlier **B**, use the conversions skill.
 
 ## Rules
 
