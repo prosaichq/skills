@@ -562,20 +562,27 @@ def match_accounts(trials, ledger, saved):
 
     sources, banks = {}, {}
     multi = len(trials) > 1
+    row_users = defaultdict(set)
     for trial in trials:
         as_at = trial.get("asAt", "")
         for row in trial["rows"]:
             raw_key = row["key"]
             # @row-N keys are only unique within one export; qualify them across trials.
             key = f"{as_at}:{raw_key}" if multi and raw_key.startswith("@") else raw_key
+            if raw_key.startswith("@"):
+                row_users[raw_key].add(row["code"] or label(row["name"]))
             if row["type"].casefold() == "bank" or not row["code"]:
-                # Deduped by name for bank setup; keep the export row key for per-trial mappings.
-                banks.setdefault(label(row["name"]), {"key": raw_key, "name": row["name"]})
+                # Deduped by name for bank setup. Keep a bare @row only when no other account uses it.
+                banks.setdefault(label(row["name"]), {"key": key, "name": row["name"], "raw": raw_key})
                 continue
             source = sources.setdefault(row["code"], {
                 "code": row["code"], "name": row["name"], "type": row["type"], "keys": [], "inLedgerOnly": False})
             if key not in source["keys"]:
                 source["keys"].append(key)
+    for row in banks.values():
+        raw_key = row.pop("raw")
+        if not raw_key.startswith("@") or len(row_users[raw_key]) <= 1:
+            row["key"] = raw_key
     for line in ledger or []:
         if line["type"].casefold() == "bank" or not line["code"]:
             continue
@@ -702,12 +709,13 @@ def code_map_check(code_map, entity, chart_export, saved, trial):
 def mapping_target(mapping, key, as_at=""):
     """Resolve a Trial Balance row key in an approved mapping.
 
-    match-accounts stores @row keys as asAt:@row when more than one Trial Balance is matched, so
-    accept that qualified form when the bare export key is absent.
+    match-accounts stores @row keys as asAt:@row when more than one Trial Balance is matched.
+    Prefer that form so a bare @row entry cannot select another period's account.
     """
-    candidates = [key]
+    candidates = []
     if as_at and key.startswith("@"):
         candidates.append(f"{as_at}:{key}")
+    candidates.append(key)
     for candidate in candidates:
         value = mapping.get(candidate)
         if isinstance(value, str) and value.strip():

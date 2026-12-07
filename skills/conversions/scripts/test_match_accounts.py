@@ -80,6 +80,40 @@ class MatchAccountsTest(unittest.TestCase):
         banks = {row["name"]: row["key"] for row in result["bankRows"]}
         self.assertEqual(banks, {"Cheque Account": "@row-5", "Savings Account": "@row-6"})
         self.assertEqual(result["coverage"]["bankRowsSkipped"], 2)
+        mapping = {row["key"]: "090" if row["name"] == "Cheque Account" else "091" for row in result["bankRows"]}
+        earlier_lines, _, _ = prepare_mapping(earlier, mapping)
+        later_lines, _, _ = prepare_mapping(later, mapping)
+        self.assertEqual([target for _, target, _, _ in earlier_lines], ["090"])
+        self.assertEqual([target for _, target, _, _ in later_lines], ["090", "091"])
+
+    def test_shared_row_number_does_not_reuse_another_periods_account(self):
+        earlier = {"asAt": "2024-03-31", "rows": [
+            tb_row("", "Cheque Account", "Bank", key="@row-5"),
+            tb_row("400", "Advertising A", key="@row-10"),
+            tb_row("400", "Advertising B", key="@row-11"),
+        ]}
+        later = {"asAt": "2025-03-31", "rows": [
+            tb_row("500", "Freight A", key="@row-5"),
+            tb_row("500", "Freight B", key="@row-10"),
+            tb_row("", "Suspense", "Current Liability", key="@row-11"),
+        ]}
+        chart = [saved("400", "Advertising"), saved("500", "Freight")]
+        result = match_accounts([earlier, later], None, chart)
+        banks = {row["name"]: row["key"] for row in result["bankRows"]}
+        self.assertEqual(banks, {
+            "Cheque Account": "2024-03-31:@row-5",
+            "Suspense": "2025-03-31:@row-11",
+        })
+        shared = {
+            **result["mappingSeed"],
+            banks["Cheque Account"]: "090",
+            banks["Suspense"]: "850",
+            "@row-5": "090", "@row-10": "400", "@row-11": "400",
+        }
+        earlier_lines, _, _ = prepare_mapping(earlier, shared)
+        later_lines, _, _ = prepare_mapping(later, shared)
+        self.assertEqual([target for _, target, _, _ in earlier_lines], ["090", "400", "400"])
+        self.assertEqual([target for _, target, _, _ in later_lines], ["500", "500", "850"])
 
     def test_row_keys_from_different_trials_do_not_overwrite_mapping_seed(self):
         earlier = {"asAt": "2024-03-31", "rows": [
