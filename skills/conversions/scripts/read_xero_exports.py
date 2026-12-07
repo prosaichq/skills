@@ -569,7 +569,8 @@ def match_accounts(trials, ledger, saved):
             # @row-N keys are only unique within one export; qualify them across trials.
             key = f"{as_at}:{raw_key}" if multi and raw_key.startswith("@") else raw_key
             if row["type"].casefold() == "bank" or not row["code"]:
-                banks.setdefault(label(row["name"]), {"key": key, "name": row["name"]})
+                # Deduped by name for bank setup; keep the export row key for per-trial mappings.
+                banks.setdefault(label(row["name"]), {"key": raw_key, "name": row["name"]})
                 continue
             source = sources.setdefault(row["code"], {
                 "code": row["code"], "name": row["name"], "type": row["type"], "keys": [], "inLedgerOnly": False})
@@ -698,19 +699,35 @@ def code_map_check(code_map, entity, chart_export, saved, trial):
     return result
 
 
+def mapping_target(mapping, key, as_at=""):
+    """Resolve a Trial Balance row key in an approved mapping.
+
+    match-accounts stores @row keys as asAt:@row when more than one Trial Balance is matched, so
+    accept that qualified form when the bare export key is absent.
+    """
+    candidates = [key]
+    if as_at and key.startswith("@"):
+        candidates.append(f"{as_at}:{key}")
+    for candidate in candidates:
+        value = mapping.get(candidate)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 def prepare_mapping(trial, mapping):
     rows = trial["rows"]
     if not rows or not isinstance(mapping, dict):
         raise ValueError("Supply Trial Balance rows and an approved mapping object")
-    missing = [row["key"] for row in rows
-               if not isinstance(mapping.get(row["key"]), str) or not mapping[row["key"]].strip()]
+    as_at = trial.get("asAt", "")
+    missing = [row["key"] for row in rows if not mapping_target(mapping, row["key"], as_at)]
     if missing:
         raise ValueError(f"Unmapped Xero rows: {', '.join(missing)}")
     line_rows, by_target = [], defaultdict(list)
     for row in rows:
         key = row["key"]
         debit, credit = split_amounts(row["debit"], row["credit"], key)
-        target = mapping[key].strip()
+        target = mapping_target(mapping, key, as_at)
         line_rows.append((row, target, debit, credit))
         by_target[target].append((key, debit, credit))
     compare_rows, compare_mapping, combinations = [], {}, []

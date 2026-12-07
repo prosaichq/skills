@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from read_xero_exports import chart_accounts, code_map_check, gl_check, match_accounts
+from read_xero_exports import chart_accounts, code_map_check, gl_check, match_accounts, prepare_mapping
 
 
 def tb_row(code, name, kind="Expense", key=None):
@@ -77,8 +77,8 @@ class MatchAccountsTest(unittest.TestCase):
             tb_row("", "Savings Account", "Bank", key="@row-6"),
         ]}
         result = match_accounts([earlier, later], None, [saved("400", "Advertising")])
-        names = sorted(row["name"] for row in result["bankRows"])
-        self.assertEqual(names, ["Cheque Account", "Savings Account"])
+        banks = {row["name"]: row["key"] for row in result["bankRows"]}
+        self.assertEqual(banks, {"Cheque Account": "@row-5", "Savings Account": "@row-6"})
         self.assertEqual(result["coverage"]["bankRowsSkipped"], 2)
 
     def test_row_keys_from_different_trials_do_not_overwrite_mapping_seed(self):
@@ -96,6 +96,10 @@ class MatchAccountsTest(unittest.TestCase):
             "2024-03-31:@row-10": "400", "2024-03-31:@row-11": "400",
             "2025-03-31:@row-10": "500", "2025-03-31:@row-11": "500",
         })
+        earlier_lines, _, _ = prepare_mapping(earlier, result["mappingSeed"])
+        later_lines, _, _ = prepare_mapping(later, result["mappingSeed"])
+        self.assertEqual([target for _, target, _, _ in earlier_lines], ["400", "400"])
+        self.assertEqual([target for _, target, _, _ in later_lines], ["500", "500"])
 
 
 class ChartAccountsTest(unittest.TestCase):
