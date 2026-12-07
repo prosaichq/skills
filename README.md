@@ -4,8 +4,8 @@ Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountant
 
 ## List of skills
 
-- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.4.0/conversions-v1.4.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.4.0/conversions-chatgpt-v1.4.0.zip)
-- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.4.0/fast-demo-v1.4.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.4.0/fast-demo-chatgpt-v1.4.0.zip) · [Read it](skills/fast-demo/SKILL.md)
+- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.5.0/conversions-v1.5.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.5.0/conversions-chatgpt-v1.5.0.zip)
+- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.5.0/fast-demo-v1.5.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.5.0/fast-demo-chatgpt-v1.5.0.zip) · [Read it](skills/fast-demo/SKILL.md)
 
 ## When to use Fast demo
 
@@ -13,12 +13,12 @@ Try Prosaic with one client's Xero Trial Balance export, or with the built-in Xe
 
 ## When to use Conversions
 
-Install Conversions for all of these scenarios. For each entity, export the Chart of Accounts from Xero with the **Report Code** column. For an entity conversion, also export the Trial Balance. If the entity has fixed assets, export its fixed asset register.
+Conversions puts every client on one of your firm's standard chart templates. Before converting any client, import the chart templates your firm already keeps in Xero Practice Manager or MYOB, or use Xero's default charts. Conversions never builds a chart for one client.
 
-- **Convert one entity.** Use a suitable saved chart template or choose one before bringing across opening balances and fixed assets. You can also include comparatives, transaction history or eligible unpaid invoices.
-- **Set up shared chart templates.** Review several clients’ charts together and decide which Prosaic standard templates to use and where the firm needs a new shared template.
-- **Convert several entities when templates already exist.** Review which saved template fits each entity and flag exceptions. Start with an approved pilot for opening balances and fixed assets.
-- **Set up templates and convert clients in a new workspace.** Review and save the shared templates first, then carry the approved assignments and account code maps into the batch conversion plan.
+- **Convert one entity.** Answer a few plan questions first: the conversion date, how much history, and whether to bring across transactions, unpaid invoices or bills, fixed assets and tracking. Then export only the files the plan needs, usually the Trial Balance and the fixed asset register. Only accounts with a balance or movement come across, mapped to your standard chart.
+- **Check your firm is ready.** Check that your standard charts are in Prosaic, and get help importing them.
+- **Convert several entities.** Review which of your saved standard charts fits each entity and flag exceptions. Start with an approved pilot for opening balances and fixed assets.
+- **No templates at all.** As a last resort, build shared templates from a set of your clients' charts.
 
 ## Install
 
