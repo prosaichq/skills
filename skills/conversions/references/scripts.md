@@ -34,11 +34,11 @@ Give the first Trial Balance as the file. Add `--trial` for each other Trial Bal
 | Output | Meaning |
 | --- | --- |
 | `coverage` | Accounts with balances, how many matched, and bank rows set aside |
-| `mappingSeed` | Trial Balance row key to chart code, for every matched account. Start the opening-balance mapping from it. |
+| `mappingSeed` | Trial Balance row key to chart code, for every matched account. Start the opening-balance mapping from it. With more than one Trial Balance, keys that are only unique inside one export (such as `@row-35`) are stored as `asAt:@row-35`. |
 | `matches` | Matched accounts, with `basis`: `code` or `mappedCode` |
 | `suggested` | Same name under another code. Confirm each one before using it. |
 | `unmatched`, `ambiguous` | Accounts the accountant must place: an existing chart account, or an entity-only account. `inLedgerOnly` marks accounts with movement but no balance in any Trial Balance. |
-| `bankRows` | Bank rows, mapped through [bank setup](posting.md#bank-accounts) |
+| `bankRows` | Bank rows deduped by name, mapped through [bank setup](posting.md#bank-accounts) |
 | `wrongTemplate` | `stop` is true when 3 or more matched owner accounts are equity on one side and a liability on the other. Ask the one-question stop in [the code map guide](code-map.md#how-each-stage-uses-it). |
 | `missingRoles` | Required system roles the chart lacks. Only checked properly against template pages. |
 
@@ -111,7 +111,7 @@ python3 -I scripts/read_xero_exports.py code-map "Example Entity.json" \
 | `newInXero` | With `--chart` only: non-bank accounts in a chart export that the file does not list. A conversion uses `unresolvedRows` instead. |
 | `counts` | Linked, to check, custom, unused, own names, mapped codes, and mapped codes that do not fit |
 | `mappingSeed` | Trial Balance row key to template code, for usable pairs in this client's `map`. Pass the template pages to check whether each target still exists. |
-| `customRows`, `unresolvedRows`, `bankRows` | Trial Balance rows still needing the created custom account, a decision, or the bank mapping |
+| `customRows`, `checkRows`, `unresolvedRows`, `bankRows` | Trial Balance rows still needing the created custom account, a reviewed `check` decision, a decision for an account absent from the file, or the bank mapping. Do not auto-match `checkRows` by code. |
 | `isTrusted` | True when `fallback` and `newInXero` are both empty |
 
 Check 2 (the template exists) needs `get_chart_template`. Run it separately.

@@ -22,12 +22,12 @@ The firm's standard chart decides the accounts. Do not ask for the client's Char
 | Answer | Opening balance date **B** | Files to export from Xero |
 | --- | --- | --- |
 | One opening balance, no General Ledger | The day before **C** | Trial Balance at **B** |
-| Comparative years | The earliest year end in the plan | Trial Balance at **B** and at each later year end up to the day before **C** |
+| Comparative years | The earliest year end in the plan | Trial Balance at the day before **C**, and at each year end from **B** through to then |
 | General Ledger | An earlier year end, usually the one before the last full year | Trial Balance at **B**, Trial Balance at the day before **C** for the tie-out, and General Ledger Detail from the day after **B** to the day before **C** |
 | Fixed assets | — | Fixed asset register CSV, with depreciation to the day before **C** |
 | Unpaid sales invoices | — | Invoices → Awaiting Payment, at the day before **C** |
 
-   Each Trial Balance is an Excel export for one date with no comparison columns (Reporting → All reports). For the General Ledger Detail, tick every column, including Account Code and Journal ID, and set grouping to None.
+   When comparative years and General Ledger both apply, set **B** from the General Ledger answer and export the union of both file lists. Each Trial Balance is an Excel export for one date with no comparison columns (Reporting → All reports). For the General Ledger Detail, tick every column, including Account Code and Journal ID, and set grouping to None.
 
 3. **Ask for the setup facts in the same reply, in text.** Each client's full name and email; the GST number and GST period; the NZBN if the accountant knows it; the institution, name and full NZ account number of every bank account, or that there are none. Expect these in any format: a list, a table, a pasted statement header, a screenshot. Do not require a particular layout. For a GST-registered client, ask whether Prosaic should create a GST return automatically for each period (`autoCreateGstReturns`, no default) and whether to send the client an invite.
    - Do not ask what the business does. If the accountant gave an NZBN, or `search_nzbn` on the legal name returns exactly one registered match, take the industry code from that NZBN record and show the match in the proposal. Treat the NZBN as confirmed once the accountant has given it or approved the proposal that shows it, and do not ask again about the industry code. Ask about the business only when the NZBN match is missing or ambiguous.

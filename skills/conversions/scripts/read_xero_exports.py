@@ -514,13 +514,19 @@ def check_chart_template(chart_export, proposal_result, saved, mappings_result, 
 
 
 def chart_accounts(paths):
-    """Read saved list_chart_accounts results: one or more pages, with or without the data wrapper."""
+    """Read saved list_chart_accounts results: every page once, with or without the data wrapper."""
+    pages = [read_json(path) for path in paths]
+    if not pages or any(not isinstance(page, dict) or "pagination" not in page for page in pages):
+        raise ValueError("Supply saved list_chart_accounts pages with pagination")
+    pagination = [page["pagination"] for page in pages]
+    expected = pagination[0]
     accounts, seen = [], set()
-    for path in paths:
-        page = read_json(path)
-        rows = page.get("data", page) if isinstance(page, dict) else page
+    row_count = 0
+    for page in pages:
+        rows = page.get("data", page.get("accounts", []))
         if isinstance(rows, dict):
             rows = rows.get("accounts", [])
+        row_count += len(rows)
         for row in rows:
             identity = row.get("id") or row["code"]
             if identity not in seen:
@@ -528,6 +534,14 @@ def chart_accounts(paths):
                 accounts.append(row)
     if not accounts:
         raise ValueError("Supply the saved chart accounts")
+    page_numbers = range(1, max(1, expected["totalPages"]) + 1)
+    if (
+        sorted(p["currentPage"] for p in pagination) != list(page_numbers)
+        or row_count != expected["totalCount"]
+        or any(p[key] != expected[key] for p in pagination
+               for key in ("pageSize", "totalPages", "totalCount"))
+    ):
+        raise ValueError("Supply all chart account pages once, using the same page size")
     return accounts
 
 
@@ -547,15 +561,20 @@ def match_accounts(trials, ledger, saved):
         by_name[label(account["name"])].append(index)
 
     sources, banks = {}, {}
+    multi = len(trials) > 1
     for trial in trials:
+        as_at = trial.get("asAt", "")
         for row in trial["rows"]:
+            raw_key = row["key"]
+            # @row-N keys are only unique within one export; qualify them across trials.
+            key = f"{as_at}:{raw_key}" if multi and raw_key.startswith("@") else raw_key
             if row["type"].casefold() == "bank" or not row["code"]:
-                banks.setdefault(row["key"], {"key": row["key"], "name": row["name"]})
+                banks.setdefault(label(row["name"]), {"key": key, "name": row["name"]})
                 continue
             source = sources.setdefault(row["code"], {
                 "code": row["code"], "name": row["name"], "type": row["type"], "keys": [], "inLedgerOnly": False})
-            if row["key"] not in source["keys"]:
-                source["keys"].append(row["key"])
+            if key not in source["keys"]:
+                source["keys"].append(key)
     for line in ledger or []:
         if line["type"].casefold() == "bank" or not line["code"]:
             continue
@@ -653,13 +672,14 @@ def code_map_check(code_map, entity, chart_export, saved, trial):
                         "mappedCodesThatDoNotFit": sum(1 for m in code_map.get("mappedCodes", []) if not m.get("fitsMappedCode"))}
     if trial is not None:
         custom = {item["code"] for item in code_map.get("custom", [])}
+        check_codes = {item["code"] for item in code_map.get("check", [])}
         unusable_targets = set(missing) | set(repeated)
         eligible = {
             code: target for code, target in mapping.items()
             if checks["entityOk"] and target not in unusable_targets
         }
         sources = Counter(row["code"] for row in trial["rows"] if row["type"].casefold() != "bank")
-        seed, custom_rows, bank_rows, unresolved = {}, [], [], []
+        seed, custom_rows, check_rows, bank_rows, unresolved = {}, [], [], [], []
         for row in trial["rows"]:
             code = row["code"]
             if row["type"].casefold() == "bank" or not code:
@@ -668,10 +688,12 @@ def code_map_check(code_map, entity, chart_export, saved, trial):
                 seed[row["key"]] = eligible[code]
             elif checks["entityOk"] and code in custom and code not in mapping:
                 custom_rows.append({"key": row["key"], "code": code, "name": row["name"]})
+            elif checks["entityOk"] and code in check_codes:
+                check_rows.append({"key": row["key"], "code": code, "name": row["name"]})
             else:
                 unresolved.append({"key": row["key"], "code": code, "name": row["name"]})
-        result.update({"mappingSeed": seed, "customRows": custom_rows, "bankRows": bank_rows,
-                       "unresolvedRows": unresolved})
+        result.update({"mappingSeed": seed, "customRows": custom_rows, "checkRows": check_rows,
+                       "bankRows": bank_rows, "unresolvedRows": unresolved})
     result["isTrusted"] = not result["fallback"] and not result.get("newInXero")
     return result
 
@@ -1133,7 +1155,7 @@ def main():
                                                               "placementUnverified", "taxMismatches", "taxUnverified",
                                                               "missingRoles", "newInXero", "expectedCustom", "expectedCheck", "matches",
                                                               "unresolvedRows", "suggested", "unmatched",
-                                                              "customRows", "bankRows", "mappingSeed")
+                                                              "customRows", "checkRows", "bankRows", "mappingSeed")
                    if key in result},
             }
         print(json_text(result))

@@ -1,8 +1,11 @@
+import json
+import tempfile
 import unittest
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
-from read_xero_exports import gl_check, match_accounts
+from read_xero_exports import chart_accounts, code_map_check, gl_check, match_accounts
 
 
 def tb_row(code, name, kind="Expense", key=None):
@@ -66,6 +69,84 @@ class MatchAccountsTest(unittest.TestCase):
         result = match_accounts([trial], None, chart)
         self.assertEqual(len(result["ambiguous"]), 2)
         self.assertEqual(result["mappingSeed"], {})
+
+    def test_blank_code_banks_across_trials_keep_distinct_names(self):
+        earlier = {"asAt": "2024-03-31", "rows": [tb_row("", "Cheque Account", "Bank", key="@row-5")]}
+        later = {"asAt": "2025-03-31", "rows": [
+            tb_row("", "Cheque Account", "Bank", key="@row-5"),
+            tb_row("", "Savings Account", "Bank", key="@row-6"),
+        ]}
+        result = match_accounts([earlier, later], None, [saved("400", "Advertising")])
+        names = sorted(row["name"] for row in result["bankRows"])
+        self.assertEqual(names, ["Cheque Account", "Savings Account"])
+        self.assertEqual(result["coverage"]["bankRowsSkipped"], 2)
+
+    def test_row_keys_from_different_trials_do_not_overwrite_mapping_seed(self):
+        earlier = {"asAt": "2024-03-31", "rows": [
+            tb_row("400", "Advertising A", key="@row-10"),
+            tb_row("400", "Advertising B", key="@row-11"),
+        ]}
+        later = {"asAt": "2025-03-31", "rows": [
+            tb_row("500", "Freight A", key="@row-10"),
+            tb_row("500", "Freight B", key="@row-11"),
+        ]}
+        chart = [saved("400", "Advertising"), saved("500", "Freight")]
+        result = match_accounts([earlier, later], None, chart)
+        self.assertEqual(result["mappingSeed"], {
+            "2024-03-31:@row-10": "400", "2024-03-31:@row-11": "400",
+            "2025-03-31:@row-10": "500", "2025-03-31:@row-11": "500",
+        })
+
+
+class ChartAccountsTest(unittest.TestCase):
+    def test_rejects_partial_page_set(self):
+        page = {
+            "pagination": {"currentPage": 1, "pageSize": 1, "totalPages": 2, "totalCount": 2},
+            "data": [{"id": "a", "code": "400", "name": "Advertising"}],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "page-1.json"
+            path.write_text(json.dumps(page), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "all chart account pages"):
+                chart_accounts([path])
+
+    def test_accepts_complete_pages(self):
+        pages = [
+            {
+                "pagination": {"currentPage": 1, "pageSize": 1, "totalPages": 2, "totalCount": 2},
+                "data": [{"id": "a", "code": "400", "name": "Advertising"}],
+            },
+            {
+                "pagination": {"currentPage": 2, "pageSize": 1, "totalPages": 2, "totalCount": 2},
+                "data": [{"id": "b", "code": "500", "name": "Freight"}],
+            },
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for index, page in enumerate(pages, 1):
+                path = Path(folder) / f"page-{index}.json"
+                path.write_text(json.dumps(page), encoding="utf-8")
+                paths.append(path)
+            accounts = chart_accounts(paths)
+        self.assertEqual([row["code"] for row in accounts], ["400", "500"])
+
+
+class CodeMapCheckTest(unittest.TestCase):
+    def test_check_rows_are_not_unresolved(self):
+        code_map = {
+            "version": 1, "entity": "Demo", "template": {"id": "t1", "name": "Firm"},
+            "map": {"400": "400"}, "check": [{"code": "477", "name": "Salaries", "basis": "name"}],
+            "custom": [], "unused": [], "names": [], "mappedCodes": [],
+        }
+        trial = {"rows": [
+            tb_row("400", "Advertising"),
+            tb_row("477", "Salaries"),
+            tb_row("999", "New Account"),
+        ]}
+        result = code_map_check(code_map, "Demo", None, [saved("400", "Advertising")], trial)
+        self.assertEqual(result["mappingSeed"], {"400": "400"})
+        self.assertEqual(result["checkRows"], [{"key": "477", "code": "477", "name": "Salaries"}])
+        self.assertEqual(result["unresolvedRows"], [{"key": "999", "code": "999", "name": "New Account"}])
 
 
 class TrackingTransfersTest(unittest.TestCase):
