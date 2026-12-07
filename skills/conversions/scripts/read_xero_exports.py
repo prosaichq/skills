@@ -513,6 +513,104 @@ def check_chart_template(chart_export, proposal_result, saved, mappings_result, 
     return result
 
 
+def chart_accounts(paths):
+    """Read saved list_chart_accounts results: one or more pages, with or without the data wrapper."""
+    accounts, seen = [], set()
+    for path in paths:
+        page = read_json(path)
+        rows = page.get("data", page) if isinstance(page, dict) else page
+        if isinstance(rows, dict):
+            rows = rows.get("accounts", [])
+        for row in rows:
+            identity = row.get("id") or row["code"]
+            if identity not in seen:
+                seen.add(identity)
+                accounts.append(row)
+    if not accounts:
+        raise ValueError("Supply the saved chart accounts")
+    return accounts
+
+
+def match_accounts(trials, ledger, saved):
+    """Match the accounts that carry a balance or movement to a standard chart.
+
+    Sources are Trial Balance rows and, optionally, General Ledger Detail accounts. Accounts with no
+    balance are never in a Trial Balance export, so the client's unused accounts drop out here.
+    Matching tries the exact code, then a unique mappedCode. A unique exact name is a suggestion only."""
+    if not trials:
+        raise ValueError("Supply at least one Trial Balance")
+    by_code, by_alias, by_name = defaultdict(list), defaultdict(list), defaultdict(list)
+    for index, account in enumerate(saved):
+        by_code[account["code"]].append(index)
+        if account.get("mappedCode"):
+            by_alias[account["mappedCode"]].append(index)
+        by_name[label(account["name"])].append(index)
+
+    sources, banks = {}, {}
+    for trial in trials:
+        for row in trial["rows"]:
+            if row["type"].casefold() == "bank" or not row["code"]:
+                banks.setdefault(row["key"], {"key": row["key"], "name": row["name"]})
+                continue
+            source = sources.setdefault(row["code"], {
+                "code": row["code"], "name": row["name"], "type": row["type"], "keys": [], "inLedgerOnly": False})
+            if row["key"] not in source["keys"]:
+                source["keys"].append(row["key"])
+    for line in ledger or []:
+        if line["type"].casefold() == "bank" or not line["code"]:
+            continue
+        sources.setdefault(line["code"], {
+            "code": line["code"], "name": line["name"], "type": line["type"], "keys": [], "inLedgerOnly": True})
+
+    claims = Counter()
+    candidates = {}
+    for code, source in sources.items():
+        found = by_code.get(code) or by_alias.get(code, [])
+        candidates[code] = found
+        if len(found) == 1:
+            claims[found[0]] += 1
+
+    result = {
+        "coverage": {"accountsWithBalances": len(sources), "matched": 0, "bankRowsSkipped": len(banks)},
+        "mappingSeed": {}, "matches": [], "suggested": [], "unmatched": [], "ambiguous": [],
+        "bankRows": list(banks.values()),
+        "missingRoles": sorted(REQUIRED_TEMPLATE_ROLES - {row.get("systemRole") for row in saved}),
+    }
+    owner_mismatches = []
+    for code, source in sources.items():
+        found = candidates[code]
+        entry = {"code": code, "name": source["name"], "type": source["type"],
+                 "inLedgerOnly": source["inLedgerOnly"]}
+        if len(found) > 1 or (found and claims[found[0]] > 1):
+            result["ambiguous"].append({**entry, "templateCodes": sorted(saved[i]["code"] for i in found)})
+            continue
+        if not found:
+            named = by_name.get(label(source["name"]), [])
+            if len(named) == 1 and claims[named[0]] == 0:
+                result["suggested"].append({**entry, "templateCode": saved[named[0]]["code"], "basis": "name"})
+            else:
+                result["unmatched"].append(entry)
+            continue
+        template = saved[found[0]]
+        result["coverage"]["matched"] += 1
+        match = {**entry, "templateCode": template["code"], "templateName": template["name"],
+                 "basis": "code" if template["code"] == code else "mappedCode"}
+        result["matches"].append(match)
+        for key in source["keys"]:
+            result["mappingSeed"][key] = template["code"]
+        group = saved_report_keys(template)[0] if (
+            "reportGroupKey" in template or "reportGroup" in template) else None
+        group = group or ""
+        if ((is_equity(source["type"]) and group.startswith("lia"))
+                or (is_liability(source["type"]) and group.startswith("equ"))):
+            owner_mismatches.append({**match, "templateGroup": group})
+    result["wrongTemplate"] = {
+        "stop": len(owner_mismatches) >= 3,
+        "rule": "3 or more matched accounts are equity on one side and a liability on the other",
+        "accounts": owner_mismatches}
+    return result
+
+
 def code_map_check(code_map, entity, chart_export, saved, trial):
     """Check a code map file before trusting it, and seed the opening-balance mapping from it.
 
@@ -805,6 +903,7 @@ def gl_check(lines, opening, final, chart_export, mapping, conversion, start_mon
                          "note": "Split by financial year if over 20,000 lines or 10 MB."},
         "accountsNotInChart": not_in_chart,
         "bankAccounts": sorted({names[key] for key in net if kinds[key].casefold() == "bank"}),
+        "trackingTransferLines": sum(1 for line in lines if "trackingtransfer" in label(line["name"])),
     }
     if conversion:
         result["linesOnOrAfterConversion"] = sum(1 for line in lines if line["date"] >= conversion)
@@ -919,8 +1018,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     commands = {}
-    for name in ("trial-balance", "register", "chart", "check-chart-template", "build-journal", "compare",
-                 "gl-check", "categories", "code-map"):
+    for name in ("trial-balance", "register", "chart", "check-chart-template", "match-accounts", "build-journal",
+                 "compare", "gl-check", "categories", "code-map"):
         command = sub.add_parser(name)
         command.add_argument("file", type=Path)
         command.add_argument("--out", type=Path, help="New output file; print a summary only")
@@ -932,6 +1031,13 @@ def main():
     check.add_argument("template_pages", type=Path, nargs="+", help="Saved get_chart_template JSON pages")
     check.add_argument("--report-mappings", type=Path, help="Saved list_xero_report_mappings JSON")
     check.add_argument("--code-map", type=Path, help="Code map file from the chart template skill (optional)")
+    match = commands["match-accounts"]
+    match.add_argument("--trial", type=Path, action="append", default=[],
+                       help="Another saved trial-balance JSON in the plan, such as a comparative year end")
+    match.add_argument("--ledger", type=Path, help="General Ledger Detail export (xlsx or csv), when history is in scope")
+    target = match.add_mutually_exclusive_group(required=True)
+    target.add_argument("--template-pages", type=Path, nargs="+", help="Saved get_chart_template JSON pages")
+    target.add_argument("--chart-accounts", type=Path, nargs="+", help="Saved list_chart_accounts JSON pages")
     cmap = commands["code-map"]
     cmap.add_argument("--entity", required=True, help="This client's entity name, as in the Chart of Accounts export")
     cmap.add_argument("--chart", type=Path, help="Saved chart JSON, to find accounts added after the file was written")
@@ -971,6 +1077,11 @@ def main():
                 read_json(args.report_mappings) if args.report_mappings else None,
                 read_code_map(args.code_map) if args.code_map else None,
             )
+        elif args.command == "match-accounts":
+            result = match_accounts(
+                [read_json(path) for path in [args.file, *args.trial]],
+                gl_lines(args.ledger) if args.ledger else None,
+                template_accounts(args.template_pages) if args.template_pages else chart_accounts(args.chart_accounts))
         elif args.command == "code-map":
             result = code_map_check(
                 read_code_map(args.file), args.entity,
@@ -1020,8 +1131,8 @@ def main():
                                                               "excluded", "warnings", "differences",
                                                               "missing", "ambiguous", "extra", "placementDiffs",
                                                               "placementUnverified", "taxMismatches", "taxUnverified",
-                                                              "missingRoles", "newInXero", "expectedCustom", "expectedCheck",
-                                                              "unresolvedRows",
+                                                              "missingRoles", "newInXero", "expectedCustom", "expectedCheck", "matches",
+                                                              "unresolvedRows", "suggested", "unmatched",
                                                               "customRows", "bankRows", "mappingSeed")
                    if key in result},
             }

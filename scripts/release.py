@@ -47,6 +47,7 @@ REPOSITORY_FILES = {
     "scripts/release.py",
     ".claude-plugin/plugin.json",
     f"{SKILL_SOURCE}/scripts/test_group_charts.py",
+    f"{SKILL_SOURCE}/scripts/test_match_accounts.py",
     f"{SKILL_SOURCE}/scripts/test_plan_batch.py",
     f"{SKILL_SOURCE}/scripts/test_review_page.py",
     f"{SKILL_SOURCE}/scripts/test_review_workflow.py",

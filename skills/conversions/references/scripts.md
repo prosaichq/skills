@@ -6,19 +6,45 @@ Run from the skill folder with Python 3. The XLSX reader uses `openpyxl` in the 
 
 ```sh
 python3 -I scripts/read_xero_exports.py trial-balance "Trial Balance.xlsx" --out trial.json
-python3 -I scripts/read_xero_exports.py chart "Chart of Accounts.csv" --out chart.json
+python3 -I scripts/read_xero_exports.py chart "Firm template.csv" --out chart.json
 python3 -I scripts/read_xero_exports.py register "Fixed assets.csv" --balance-date 2026-03-31 --out register.json
 ```
 
 | Command | Use this output |
 | --- | --- |
 | `trial-balance` | `asAt`, suggested next-day conversion date, `layout`, `rows` with code, name, type, source row key and debit/credit strings, `totals`, `isBalanced`, `bankRows`, `fxRows`, `fxRates`, currency when present, and year-to-date profit (loss if negative). Amounts are calculated from rows. |
-| `chart` | `hasReportCodeColumn`, `accounts` for the proposal, counts by type and row numbers for blank or unsupported codes, duplicates, bank rows and blank report codes. |
+| `chart` | For a firm's template export only, never a client's chart. `hasReportCodeColumn`, `accounts` for the proposal, counts by type and row numbers for blank or unsupported codes, duplicates, bank rows and blank report codes. |
 | `register` | Registered `rows` through the cutoff, `excluded` with reasons, `warnings`, distinct `assetTypes` and totals for cost, accumulated depreciation and opening value. Use the day before **C** for the cutoff, including history conversions. |
 
 Each workbook should contain a single report period. A signed Xero balance is read as debit-positive. Use `--credit-positive` only if the export uses that convention. If the column layout or sign convention is unclear, ask for a standard Xero export or confirmation before proposing a journal. Codes stay as text, including leading zeros. Dates are returned as ISO calendar dates. Compare the source rows and dates for any exception. Use only explicit FX row markers. Marked rows are already in the report currency, so post the amounts shown. Check that the export's `reportCurrency` matches the entity's `currency`, and ask the accountant only if they differ or the export does not state one.
 
+## Match the accounts with balances
+
+Run this before Approval 1 to check the firm's standard chart for this client, and again after the entity exists to build the opening-balance mapping. It reads only the accounts in the Trial Balance and, when history is in scope, the General Ledger. Unused client accounts are not in those exports, so they drop out.
+
+```sh
+python3 -I scripts/read_xero_exports.py match-accounts trial.json \
+  --template-pages template-page-1.json template-page-2.json --out match.json
+python3 -I scripts/read_xero_exports.py match-accounts trial.json --trial final-trial.json \
+  --ledger "General Ledger Detail.xlsx" --chart-accounts chart-accounts.json --out match.json
+```
+
+Give the first Trial Balance as the file. Add `--trial` for each other Trial Balance in the plan and `--ledger` for the General Ledger Detail. Compare with the saved template before the entity exists (`--template-pages`, every page from `get_chart_template`, with the fields in step 2 below), or with the entity's chart after it exists (`--chart-accounts`, saved `list_chart_accounts` pages).
+
+| Output | Meaning |
+| --- | --- |
+| `coverage` | Accounts with balances, how many matched, and bank rows set aside |
+| `mappingSeed` | Trial Balance row key to chart code, for every matched account. Start the opening-balance mapping from it. |
+| `matches` | Matched accounts, with `basis`: `code` or `mappedCode` |
+| `suggested` | Same name under another code. Confirm each one before using it. |
+| `unmatched`, `ambiguous` | Accounts the accountant must place: an existing chart account, or an entity-only account. `inLedgerOnly` marks accounts with movement but no balance in any Trial Balance. |
+| `bankRows` | Bank rows, mapped through [bank setup](posting.md#bank-accounts) |
+| `wrongTemplate` | `stop` is true when 3 or more matched owner accounts are equity on one side and a liability on the other. Ask the one-question stop in [the code map guide](code-map.md#how-each-stage-uses-it). |
+| `missingRoles` | Required system roles the chart lacks. Only checked properly against template pages. |
+
 ## Check a saved Charts V2 template
+
+Batch planning uses this check, which compares a full chart export with a saved template. A single-entity conversion uses the [match command](#match-the-accounts-with-balances) instead.
 
 1. Before Approval 1, pass the full `chart.json` account list in source order to `propose_chart_template` with the workspace country. Save the response JSON privately as `proposal.json`.
 2. Save each page from `get_chart_template` for the same chart ID and page size. Request `fields: ["templateUpdatedAt", "code", "name", "mappedCode", "systemRole", "isSystem", "isIncluded", "taxCodeValue", "reportGroupKey", "reportCategoryKey"]`. Use `includeLookups: false` when advertised. Keep the response envelope with its pagination and template version.
@@ -71,7 +97,7 @@ Run this when a code map file is attached. It covers checks 1, 3 and 4 of [the c
 
 ```sh
 python3 -I scripts/read_xero_exports.py code-map "Example Entity.json" \
-  --entity "Example Entity" --chart chart.json \
+  --entity "Example Entity" \
   --template-pages template-page-1.json template-page-2.json \
   --trial trial.json --out code-map-check.json
 ```
@@ -82,7 +108,7 @@ python3 -I scripts/read_xero_exports.py code-map "Example Entity.json" \
 | --- | --- |
 | `checks` | Version and entity name checks, `templateId`, `tier`, `legalFormUnclear`, `likelyNotGstRegistered`, and any `templateCodesClaimedTwice` or `templateCodesMissing` when detected |
 | `fallback` | Reasons the file cannot be trusted. Empty when it can |
-| `newInXero` | Non-bank accounts in the chart export that the file does not list |
+| `newInXero` | With `--chart` only: non-bank accounts in a chart export that the file does not list. A conversion uses `unresolvedRows` instead. |
 | `counts` | Linked, to check, custom, unused, own names, mapped codes, and mapped codes that do not fit |
 | `mappingSeed` | Trial Balance row key to template code, for usable pairs in this client's `map`. Pass the template pages to check whether each target still exists. |
 | `customRows`, `unresolvedRows`, `bankRows` | Trial Balance rows still needing the created custom account, a decision, or the bank mapping |
@@ -97,7 +123,7 @@ Run this before the accountant imports history. It reads the General Ledger Deta
 ```sh
 python3 -I scripts/read_xero_exports.py gl-check "General Ledger Detail.xlsx" \
   --opening-tb opening-trial.json --final-tb final-trial.json \
-  --chart chart.json --mapping mapping.json \
+  --mapping mapping.json \
   --conversion-date 2026-04-01 --fy-start-month 4 --out gl-check.json
 ```
 
@@ -107,9 +133,10 @@ python3 -I scripts/read_xero_exports.py gl-check "General Ledger Detail.xlsx" \
 | --- | --- |
 | `from`, `to`, `lineCount`, `journalCount` | Date range and size. Over 20,000 lines or 10 MB means split by financial year (`importLimits`). |
 | `unbalancedJournals`, `linesWithoutJournalId` | Both should be empty or zero. |
-| `accountsNotInChart` | Ledger accounts missing from the chart. Resolve before import. |
+| `accountsNotInChart` | With `--chart` only. A conversion uses `accountsWithoutTarget` instead. |
 | `bankAccounts` | Bank rows have a blank Account Code in the ledger. Map them by name. |
 | `gstLinesOnOrAfterConversion` | Should be 0. |
+| `trackingTransferLines` | Lines on Xero's Tracking Transfers account. More than 0 means the client uses tracking categories. See [tracking categories](convert-entity.md#tracking-categories). |
 | `importAccounts`, `accountsWithoutTarget` | Every ledger account with its line count, net amount and mapped target. List the unmapped ones for the accountant. |
 | `rollForward` | Opening balance plus ledger movement against the final Trial Balance, per account. Retained earnings includes closed-year profit and loss. `differences` should be empty or explained, and `isTied` is true when they are. |
 
@@ -125,7 +152,3 @@ python3 -I scripts/read_xero_exports.py categories report-categories.json --grou
 ```
 
 `--find` matches words in category names or keys. `--group` shows only categories allowed under that group key. Each matched category lists its allowed groups and default group. With neither filter, the script prints the groups and the category count.
-
-## Check that the exports belong together
-
-Use code to compare the nonblank Trial Balance codes with `accounts[].code` from the chart output. Compare blank-code bank rows by name, using trimmed, case-insensitive names as candidates. Show coverage gaps as exceptions, and ask the accountant to confirm the export set or approve a resolution. Use the approved entity mapping for posting, including any agreed bank or suspense destination.

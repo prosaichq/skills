@@ -10,15 +10,15 @@ At Stage 2, check the tools available for the chosen scope. Mention the needed m
 | Bank account details missing or unsupported | Agree the suspense posting. Reclass from suspense with a journal dated **B** once the ledger account exists. | [Bank account setup](posting.md#bank-accounts) |
 | Bank has no feed | Import bank transactions manually if needed. | [Manual bank import](https://help.prosaic.works/article/67-how-do-i-import-bank-transactions-manually-for-a-client) |
 | Entity setting unavailable or refused | Give the proposed and saved values, reason and safe next step. Link to `settingsUrl`. Finalised GST returns require an accountant's decision. | Prosaic entity settings |
-| New Charts V2 template needs a manual write | Follow the editor steps below. A successfully saved API template can be used immediately. | [Charts V2 app handoff](#charts-v2-app-handoff) |
+| The firm's standard charts are not in Prosaic yet | Import each firm template from its Xero Practice Manager export, once for the firm, before any client conversion. Never build a template for one client. | [Charts V2 app handoff](#charts-v2-app-handoff) |
 | Existing entity needs a replacement template | Have the accountant apply the agreed template. Reread the chart afterwards. | [Chart of Accounts Templates](https://help.prosaic.works/article/64-chart-of-accounts-templates) |
-| Legacy chart lacks a suitable template | Use the legacy skill once for the practice, or add the agreed mapped codes to an existing template. | [Legacy chart template skill](#legacy-chart-template-skill) |
+| A firm template is missing mapped codes | Add the agreed mapped codes to the firm's template once, so every client on it benefits. | [Chart of Accounts Templates](https://help.prosaic.works/article/64-chart-of-accounts-templates) |
 | Depreciation or GST periods still open in Xero | Finish up to the agreed cutoff and re-export affected files. | Xero |
 | Accounts Receivable beta needed for approved scope | Ask Prosaic to enable it for the workspace. | [Accounts Receivable beta](https://help.prosaic.works/article/143-accounts-receivable-beta) |
 
 ## Charts V2 app handoff
 
-- For a new template in an enabled NZ workspace use **Charts → New template → Import from Xero** with the Report Code export. If the import is unavailable, have a workspace owner or admin prepare the approved accounts in the editor.
+- To import a firm template in an enabled NZ workspace, use **Charts → New template → Import from Xero** with the template exported from Xero Practice Manager (CSV or XLSX with Code, Name, Type and Tax Code, and ideally Report Code). For a built-in chart, use **Charts → New template** and choose it. If the import is unavailable, have a workspace owner or admin prepare the approved accounts in the editor.
 - For a saved template use its editor URL, for example `https://app.prosaic.works/charts/{chartId}`, or open **Charts** and select the template by name. Use the editor for changes that need an app write. For a shared edit, confirm the affected entities before saving.
 - Read back any manual changes before continuing. For an existing entity, have the accountant apply a replacement template in Prosaic if needed.
 
@@ -80,11 +80,7 @@ Use the connector's advertised fields and allow for tool prefixes. If a tool is 
 | `get_depreciation_schedule` | 5, 8 | Read the opening schedule in Prosaic and compare converted assets. |
 | `upload_file` | 8 | Have the accountant attach the exports in Files. |
 
-## Legacy chart template skill
-
-Download the [single-chart template import skill](https://help.prosaic.works/article/127-converting-chart-of-accounts-templates-into-prosaic-with-claude) from the help centre.
-
-After installing it, they run that skill in a new chat, then return here. They only need to do this once for each template. Once it's done, tell them to come back and say "the template is done", then carry on from Stage 2.
+## Other Prosaic skills
 
 This conversion skill handles opening balances and comparatives itself, so it doesn't need `prosaic-tb-import` or `prosaic-opening-balance-import`.
 

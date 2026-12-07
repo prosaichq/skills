@@ -1,5 +1,7 @@
 # Create shared chart templates
 
+This is a last-resort fallback. Use it only when the firm has no chart templates in Xero Practice Manager, MYOB or Prosaic, and asks for templates built from its clients' charts. Most firms should import their existing templates instead ([Choose a template](template-selection.md), step 1). Never use this workflow to make a template for one entity: every template here must serve a group of entities.
+
 Work on one firm at a time. The input is one Xero chart of accounts export for each entity. The output is a small set of shared templates, an approved template for every entity, and a code map that the [entity conversion workflow](convert-entity.md) uses when it converts each client.
 
 ## Why templates matter
@@ -46,7 +48,7 @@ Templates split on two axes, in this order. **Legal form** is a forced split, be
    | Question | Choices (default first) | What it changes |
    | --- | --- | --- |
    | Is this the whole client list or a sample? | Sample · Whole list | With a sample, a group of one or two entities can still earn a template, because more will come. |
-   | What should happen to charts that did not come from the firm's own charts? | Move Xero default charts to the firm's templates and ask about each other chart · Move all of them · Keep each as its own chart | The proposal for the `xero-default` and `other` tiers in Stage 4. |
+   | What should happen to charts that did not come from the firm's own charts? | Move Xero default charts to the firm's templates and ask about each other chart · Move all of them | The proposal for the `xero-default` and `other` tiers in Stage 4. |
 2. Unzip into its own new, private folder. Run the script from a different folder ([usage](#the-scripts)).
 3. Show a short intake table from the script's printed summary: entities, accounts, bank accounts set aside, groups and blocks found. If the script stops because a file has no Report Code column, ask for that file again.
 
@@ -100,7 +102,7 @@ The script puts an account in a base template when half or more of the group's m
 | `native` | Uses the practice codes already. | Its group's template. Nothing to ask. |
 | `recoded` | The practice accounts under other numbers. | Move it. The entity takes the template's codes and the code map keeps the Xero numbers. |
 | `xero-default` | Xero's default chart. | Follow the Stage 1 answer. By default, move it to the template for its legal form. |
-| `other` | A chart from elsewhere. Usually half or less links. | Follow the Stage 1 answer. By default, show both options with the numbers and let the accountant choose for each entity: move it and keep the rest as custom accounts, or keep its own chart as a template of one. |
+| `other` | A chart from elsewhere. Usually half or less links. | Follow the Stage 1 answer. Move it to the closest template for its legal form. Its accounts with balances that do not fit become entity-only accounts at conversion. Never keep its own chart as a template of one. |
 
 For `xero-default`, review common pairs once for the firm. A pair records the source name and target code for its template. Codes can collide: Xero code 477 for Salaries may mean Depreciation in a firm’s chart. A reviewed pair goes into the entity's code map, and its own original code goes into its entity account's `mappedCode`. Keep unresolved accounts open for conversion review.
 

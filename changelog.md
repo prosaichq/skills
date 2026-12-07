@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.0
+
+- **Conversions** now always uses the firm's standard chart templates. It no longer builds a new chart from one client's Xero chart. Import the firm's existing Xero Practice Manager or MYOB templates first. Building templates from client charts is now a last-resort fallback.
+- A conversion no longer needs the client's Chart of Accounts export. It maps only the accounts in the Trial Balance, and the General Ledger when history is in scope, so unused client accounts never come across.
+- The first reply now asks the plan questions before any export: conversion date, opening balance or comparatives, transaction detail, unpaid invoices or bills, fixed asset depreciation, and tracking categories. The list of files follows from the answers.
+- Tracking categories are not brought across. The skill says so at the start and asks whether to go ahead at account level.
+
 ## v1.4.0
 
 - **Fast demo** now starts with a choice: attach a real Xero trial balance, or use the built-in Xero Demo Company.
