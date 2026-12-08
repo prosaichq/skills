@@ -11,7 +11,7 @@ One row per entity. A client with several entities appears on several rows with 
 
 ## Speed and progress
 
-- **Call tools in parallel.** Lookups for different rows don't depend on each other, so send them together. Create each client's entities in parallel once that client exists.
+- **Call tools in parallel.** Lookups for different rows don't depend on each other, so send them together. NZBN lookups are the exception: keep them to the batches in Step 3. Create each client's entities in parallel once that client exists.
 - **Use one code run** to read the file, map the columns and build the plan.
 - **Narrate in one line per stage, then keep going.** Say what you're doing in a few words, then give the result. Don't narrate individual tool calls.
 - **Link what you create.** `create_entity` returns a `settingsUrl` (an entity's page in Prosaic). Link each entity's name to it.
@@ -47,7 +47,6 @@ Read the first sheet (or the CSV). Header text varies, so match by meaning, igno
 | `gst_number` | | GST no, GST #, IRD number (only if the sheet says it is the GST number) |
 | `gst_filing_start_date` | | GST start date, first GST period |
 | `gst_filing_frequency` | | GST period, GST frequency, filing frequency |
-| `client_phone` | | phone, mobile |
 | `chart_template` | | template, chart, chart of accounts |
 | `bankNtype` | | bank N, bank N name (N = 1, 2, 3 …) |
 | `bankNaccountname` | | bank N account name, account N name |
@@ -61,7 +60,7 @@ Read the first sheet (or the CSV). Header text varies, so match by meaning, igno
 
 - **Entity type:** `company`, `individual`, `trust`, `partnership`, `rental` or `other`. Map "Ltd", "Limited" and "company" to company; "sole trader", "self-employed" and "person" to individual; "rental property", "landlord" and "LTC rental" to rental. Anything else is `other`, flagged in the plan.
 - **GST registered:** yes, y, true and 1 mean registered. If the column is missing or blank, the entity is registered when it has a GST number.
-- **GST number:** digits only (drop dashes and spaces). It must be 9 or 11 digits, or it is flagged and left off.
+- **GST number:** digits only (drop dashes and spaces). An 8-digit number is a valid New Zealand GST/IRD number, including one whose leading zero was dropped: send it as 9 digits with a leading zero. 9 digits is a New Zealand GST number and 11 is an Australian ABN. Any other length is flagged and left off.
 - **GST frequency:** m or monthly → `1`; 2m, two-monthly or bi-monthly → `2`; 6m or six-monthly → `6`. When registered and blank, use `2`.
 - **Dates:** read day-first NZ dates (31/03/2026), and send `YYYY-MM-DD`.
 - **Client email:** lower-case and trimmed. Rows with the same email belong to one client. If the same email carries two client names, use the first and flag it.
@@ -89,7 +88,9 @@ Choose each entity's template in this order:
 
 ## Step 3 · Look up each entity
 
-In parallel for every row that has no NZBN:
+The shared NZBN limit is 30 requests per workspace per minute. `search_nzbn` and `get_nzbn` both count. Send them in batches of at most 30, and wait a minute before the next batch. On a 429, wait for the `Retry-After` time and retry that lookup once.
+
+For every row that has no NZBN:
 
 - Call `search_nzbn` with the entity name, except for individuals.
 - Accept a result only if its name matches the entity name after ignoring case, "Limited"/"Ltd" and punctuation. Otherwise leave the row as it is, and don't guess.
@@ -118,13 +119,13 @@ Wait for "Go" before creating anything.
 
 Say one line per stage, then keep going.
 
-1. **Clients.** For each unique email, call `create_client` with `name`, `email`, `sendInvite: false` and `expectedWorkspaceId`. An existing client with that email is returned, not duplicated. Say "existing" next to those clients in the results.
+1. **Clients.** Call `list_clients` and match each email before creating. The email filter can miss an existing client, so when it returns nothing, match the full list. Reuse a client whose name matches and say "existing". If the name differs, skip that client and ask before linking anything to them. For everyone else, call `create_client` with `name`, `email`, `sendInvite: false` and `expectedWorkspaceId`. It returns an existing client with the same email without saying so, so if the returned name is not the name from the file, skip that client and ask before using them.
 2. **Entities.** For each row, call `create_entity` with:
    - `name`, `type`, `accountTemplateId`, `clientIds: [clientId]`, `industryCode`, `expectedWorkspaceId`
    - `nzbn` and `conversionDate` when known
    - when GST registered: `isGstRegistered: true`, plus `gstNumber`, `gstPeriod` and `gstFilingStartDate` when known. Don't set `autoCreateGstReturns`.
    Before creating, call `list_entities` with the client's ID. If that client already has an entity with the same name, skip the row and say so, so a second run doesn't duplicate.
-3. **Bank accounts.** For each account on the row, call `create_bank_account` with `entityId`, `clientId`, `accountNumber`, `name` and `institution`. The account belongs to the row's client and is linked to its entity. If the client later connects the same account through their bank feed, Prosaic matches it on the account number.
+3. **Bank accounts.** For each account on the row, call `create_bank_account` with `entityId`, `clientId`, `accountNumber` and `name`, and leave `institution` out. The chart account is named from institution plus name, so passing both repeats the bank name. The account belongs to the row's client and is linked to its entity. If the client later connects the same account through their bank feed, Prosaic matches it on the account number.
 
 If a call fails, carry on with the other rows and report the failure at the end. Don't retry the same call more than once.
 

@@ -1,1 +1,1 @@
-client_name*,client_email*,entity_name*,entity_type*,nzbn,industry_code,conversion_date,gst_registered,gst_number,gst_filing_start_date,gst_filing_frequency,client_phone,chart_template,bank1type,bank1accountname,bank1accountnumber,bank2type,bank2accountname,bank2accountnumber
+client_name*,client_email*,entity_name*,entity_type*,nzbn,industry_code,conversion_date,gst_registered,gst_number,gst_filing_start_date,gst_filing_frequency,chart_template,bank1type,bank1accountname,bank1accountnumber,bank2type,bank2accountname,bank2accountnumber
