@@ -7,6 +7,19 @@ description: Fast demo of moving one Xero client into Prosaic from a trial balan
 
 One entity at a time. Aim for three accountant turns: choose the trial balance, reply "Go", receive the next steps. Make sensible recommendations and keep moving. Stop for a question only when a wrong guess would put data in the wrong place.
 
+## Speed and progress
+
+This is a demo, so speed matters as much as accuracy.
+
+- **Call tools in parallel.** When calls don't depend on each other, send them together in one step. Never re-read something you already have.
+- **Use one code run** to parse the trial balance and build the mapping and journals.
+- **Narrate in one line per stage, then keep going.** Before each stage, say what you're doing in a few words. After it, give the result and a link. Don't stop or wait between stages, and don't narrate individual tool calls.
+- **Link what you create.** The `settingsUrl` from `create_entity` gives the Prosaic address (`https://app.prosaic.works` unless it says otherwise). Use it to build:
+  - Entity: the `settingsUrl` itself
+  - Chart of accounts: `<app>/entities/<entityId>/chart`
+  - Journal: `<app>/entities/<entityId>/journals/<logicalJournalId>`, or the journal's `id` if `logicalJournalId` is empty
+  - Trial balance: `<app>/reports/trial-balance?entityId=<entityId>`
+
 **Inputs:** the Prosaic connector, and either a Xero trial balance export (Excel) or the built-in Demo Company trial balance below. Nothing else is required.
 
 ## Start here · Say what will happen
@@ -33,7 +46,7 @@ Then carry on to Step 0 in the same turn. If a trial balance is attached, or the
 
 ## Step 0 · Check Prosaic is connected
 
-Call `get_current_workspace`. If the Prosaic tools are missing or signed out, stop and send the steps for the app you are running in. If you can't tell which it is, send both.
+Call `get_current_workspace` once, and reuse its result. In the same step, also call `list_entities` and `list_chart_templates`, because Steps 2 and 4 need them. If the Prosaic tools are missing or signed out, stop and send the steps for the app you are running in. If you can't tell which it is, send both.
 
 **Claude**
 
@@ -52,7 +65,7 @@ Call `get_current_workspace`. If the Prosaic tools are missing or signed out, st
 > Guide: https://help.prosaic.works/article/81-connecting-prosaic-to-ai-assistants
 > Never paste a password or token into the chat.
 
-In ChatGPT, check that the Prosaic write tools (`create_entity`, `create_journal`) are available before asking for the trial balance. If only read tools are available, say so and send the plan note above. ChatGPT may also ask the user to confirm each write, so mention that when they approve.
+In ChatGPT, check that the Prosaic write tools (`create_entity`, `create_journals`) are available before asking for the trial balance. If only read tools are available, say so and send the plan note above. ChatGPT may also ask the user to confirm each write, so mention that when they approve.
 
 Once connected, confirm the workspace name and carry on. If the connection still fails, check https://mcp.prosaic.works/health and ask the user to reconnect.
 
@@ -94,7 +107,7 @@ Show it to the user as a table, with the organisation and date above it. Then ca
 
 ## Step 1 · Parse the trial balance
 
-Use code, never mental arithmetic.
+Use code, never mental arithmetic. Then post one line, such as "📄 Read the trial balance: 9 accounts, balanced at 13,478.93."
 
 - Header: line 2 is the **organisation name**, line 3 is **"As at <date>"**.
 - Columns: `Account Code`, `Account`, `Account Type`, `Debit - Year to date`, `Credit - Year to date`, then optional comparative columns (signed balances: debit positive, credit negative).
@@ -107,16 +120,16 @@ Use code, never mental arithmetic.
 
 For the Demo Company, use its settings from Step 0b for items 3 to 6.
 
-1. Prosaic: run `get_current_workspace`. If `otherWorkspaceCount` > 0 and the accountant hasn't named a workspace, state the assumed workspace in the approval.
-2. Check that no entity with this name already exists (`list_entities`). If one does, ask whether to create a second one with "(demo 2)" after its name, or delete the existing one first. Delete only an entity the user confirms is an earlier demo, and wait until `list_entities` no longer shows it.
+1. Use the workspace from Step 0. If `otherWorkspaceCount` > 0 and the accountant hasn't named a workspace, state the assumed workspace in the approval.
+2. Use the `list_entities` result from Step 0 to check that no entity with this name already exists. If one does, ask whether to create a second one with "(demo 2)" after its name, or delete the existing one first. Delete only an entity the user confirms is an earlier demo, and wait until `list_entities` no longer shows it.
 3. **Legal form.** Infer it from the name and equity accounts, and show it in the approval:
    - "Limited" / "Ltd", or Share Capital → `company`
    - beneficiary accounts, Trust Capital, or "Trust" in the name → `trust`
    - partner current accounts → `partnership`
    - owner funds introduced / drawings with no share capital → sole trader (`individual`)
    - rental only → `rental`
-4. **NZBN.** Run `search_nzbn` on the legal name. Use it only on an exact single registered match, then call `get_nzbn` for the industry code and GST number. If there is no exact match and web search is available, search the web for the business to find its registered name and what it does, then try `search_nzbn` again with that name. Search on the business name only, never on figures from the trial balance. Show anything found on the web in the approval with its source, marked ⚑.
-5. **Industry code.** Take it from the NZBN record if present. Otherwise use `search_industry_codes`. Keyword search is weak, so if a keyword fails, search by BIC prefix (e.g. `M696` for consulting) and pick the closest code. Use the revenue account names and anything found on the web as clues. Ask the accountant only if the code is still unclear.
+4. **NZBN.** Run `search_nzbn` on the legal name, in parallel with reading the template in Step 4. Use it only on an exact single registered match, then call `get_nzbn` for the industry code and GST number. If there is no exact match and web search is available, search the web for the business to find its registered name and what it does, then try `search_nzbn` once more with that name. Do at most one web search. If there's still no match, carry on without an NZBN. Search on the business name only, never on figures from the trial balance. Show anything found on the web in the approval with its source, marked ⚑.
+5. **Industry code.** Take it from the NZBN record if present. Otherwise use `search_industry_codes`. Keyword search is weak, so if a keyword fails, search by BIC prefix (e.g. `M696` for consulting) and pick the closest code. Use the revenue account names and anything found on the web as clues. Make at most three searches, then pick the closest code and flag it ⚑. Don't stop to ask.
 6. **GST.** If the trial balance has a GST account with a balance, or GST-coded accounts, set `isGstRegistered: true`. Use the NZBN GST number if found, otherwise leave it out. Leave out the period, start date and `autoCreateGstReturns`; these go into next steps.
 
 ## Step 3 · Bank accounts
@@ -127,10 +140,10 @@ For the Demo Company, use its settings from Step 0b for items 3 to 6.
 
 ## Step 4 · Choose a template
 
-- `list_chart_templates`, then read the candidate with `get_chart_template`.
+- Use the `list_chart_templates` result from Step 0. Read only the chosen template, in one call: `get_chart_template` with `pageSize: 500` and `fields: ["code","name","type","systemRole"]`. Don't page through it, and don't read the other templates.
 - For the Demo Company, use the template rule in Step 0b.
 - Otherwise, match on legal form first, then owner-account structure, then coverage of accounts with balances.
-- Recommend one template and say why in a single line.
+- Recommend one template and say why in a single line. Post it as a progress line, such as "📋 Matched to the Company chart: it has a home for every balance."
 
 ## Step 5 · Map, then propose
 
@@ -139,7 +152,7 @@ Map every trial balance row to an account code in the entity chart:
 - Prefer the closest template account by meaning, not by code number.
 - **Propose combining** duplicate accounts, or ones that don't need to be separate (e.g. Web Costs into Computer Expenses). List every combination in the full plan so the accountant can keep any of them apart.
 - **Rename** template placeholders to the entity's real names (e.g. "Shareholder 1 Drawings" → "Alex Drawings"). Only rename the accounts that are used.
-- **Create custom entity accounts** (`create_chart_account`, with `mappedCode` set to the Xero code) only for balances the template genuinely can't hold. Find the reporting placement with `list_report_categories`.
+- **Create custom entity accounts** (as creations in the Step 6 chart batch, with `mappedCode` set to the Xero code) only for balances the template genuinely can't hold. Call `list_report_categories` only when you need to create one.
 - Bank rows go to **Suspense**.
 - Flag judgement calls with ⚑.
 
@@ -152,9 +165,9 @@ Map every trial balance row to an account code in the entity chart:
 **Journals.**
 - One period: one opening balance journal dated **B**.
 - Two or more periods: an opening balance journal at the earliest date, then a movement journal at each later date. A movement journal holds the full P&L for that year plus the change in each balance sheet account. **Leave Retained Earnings out of movement journals**, because Prosaic rolls the prior-year result into it automatically.
-- Use `taxMode: "NO_TAX"` and give every line the entity's No GST `taxRateId` (from the `create_entity` response or `list_entities` → `taxRates`, code `NZ_GST_0_NONE`).
+- Use `taxMode: "NO_TAX"` and give every line the entity's No GST `taxRateId` (from the `taxRates` in the `create_entity` response, code `NZ_GST_0_NONE`).
 
-**One approval, two choices.** This is a demo, so make going ahead the easy choice. Work out the whole plan first, then send only this short summary, filled in:
+**One approval, two choices.** This is a demo, so make going ahead the easy choice. Work out the whole plan first, including the chart change batch and the journals, then send only this short summary, filled in:
 
 > **Ready to go.** I've matched your trial balance to the **<template>** chart.
 >
@@ -182,18 +195,24 @@ If the app can show buttons or a multiple-choice question, offer **Go (recommend
 
 ## Step 6 · Write, post and tie out
 
-After approval, write in this order without asking again:
+After approval, write in this order without asking again. Each numbered item is one call, or two for the chart. Post the progress line straight after each one, then move on.
 
-1. `create_entity` (with `expectedWorkspaceId`, `type`, `accountTemplateId`, `industryCode`, `nzbn` if matched, `conversionDate: C`, `isGstRegistered`).
-2. `list_chart_accounts`, then `update_chart_account` for renames and `create_chart_account` for custom accounts.
-3. `create_journal` for each journal, oldest first, with `autoPost: true`. Check each receipt's totals.
-4. Tie-out: `compare_trial_balance` (cumulative) at the latest date, with grouped rows keyed by Prosaic code. It must return `isTied: true`. For earlier dates, if compare reports all zeros, check with `get_trial_balance` at that date. Report any difference; never adjust silently.
+1. `create_entity` (with `expectedWorkspaceId`, `type`, `accountTemplateId`, `industryCode`, `nzbn` if matched, `conversionDate: C`, `isGstRegistered`, plus `gstNumber` for the Demo Company). Take the No GST `taxRateId` from its `taxRates` response. Don't call `list_entities` again.
+   > 🏢 Created **[<entity name>](<settingsUrl>)** with the <template> chart.
+2. **Chart changes, only if there are any.** Send every rename, new account and hide as one batch: `preview_chart_changes` (with `expectedTemplateId` set to the template you chose), then `apply_chart_changes` with the same batch, its token and an idempotency key you make up. Don't use `update_chart_account` or `create_chart_account` one at a time. Skip this step when there are no changes.
+   > 🗂️ Updated the **[chart of accounts](<app>/entities/<entityId>/chart)**: <n> renamed, <n> added, <n> combined.
+3. **All journals in one call:** `create_journals` with `autoPost: true` and an `idempotencyKey` you make up. Journal lines take account codes, so you don't need to list the chart first. Check the totals in the response.
+   > 🧾 Posted the **[opening balance journal](<journal link>)**: <n> lines, <total> each side. Add one link for each extra journal.
+4. **Tie-out, one call:** `compare_trial_balance` (cumulative) at the latest date, with a row for every Xero account and a `mapping` from each Xero code to its Prosaic code. It must return no differences. Check earlier dates only if this one doesn't tie. Report any difference; never adjust silently.
+   > ✅ **[Trial balance](<app>/reports/trial-balance?entityId=<entityId>)** ties to Xero: <total> each side.
+
+If a call fails, say so in one line, fix what it names and retry once. If it fails again, stop and report what was created so far, with links.
 
 ## Step 7 · Next steps (keep these short)
 
 Reply in this format:
 
-**Done:** entity, template, journals (dates and totals), tie-out result, settings link. Add one line: "To undo this demo, delete the entity in Prosaic. That permanently removes its journals and accounts."
+**Done:** one line, with the four links from Step 6 (entity, chart of accounts, journal, trial balance). Don't repeat the progress lines. Add one line: "To undo this demo, delete the entity in Prosaic. That permanently removes its journals and accounts."
 
 **Next steps**
 1. **Connect bank accounts.** Invite your client to connect their bank accounts, or connect your own. Assign the accounts to this entity, then post the opening balance journals from Suspense to each bank account. Prosaic brings in past transactions automatically, so you can start coding from the conversion date.

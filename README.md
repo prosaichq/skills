@@ -4,8 +4,8 @@ Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountant
 
 ## List of skills
 
-- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.5.0/conversions-v1.5.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.5.0/conversions-chatgpt-v1.5.0.zip)
-- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.5.0/fast-demo-v1.5.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.5.0/fast-demo-chatgpt-v1.5.0.zip) · [Read it](skills/fast-demo/SKILL.md)
+- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.6.0/conversions-v1.6.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.6.0/conversions-chatgpt-v1.6.0.zip)
+- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.6.0/fast-demo-v1.6.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.6.0/fast-demo-chatgpt-v1.6.0.zip) · [Read it](skills/fast-demo/SKILL.md)
 
 ## When to use Fast demo
 
