@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.6.0
+
+- **Fast demo** runs faster. It calls tools in parallel, reads the chart template once, writes chart changes and journals in single batches, and ties out once.
+- Fast demo posts a short progress line at each stage, with links to the entity, chart of accounts, journal and trial balance it creates.
+
 ## v1.5.0
 
 - **Conversions** now always uses the firm's standard chart templates. It no longer builds a new chart from one client's Xero chart. Import the firm's existing Xero Practice Manager or MYOB templates first. Building templates from client charts is now a last-resort fallback.
