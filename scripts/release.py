@@ -36,7 +36,11 @@ SKILL_FILES = (
     "scripts/read_xero_exports.py",
     "scripts/rows_to_payloads.py",
 )
-PACKAGES = {SKILL: SKILL_FILES, "fast-demo": ("SKILL.md",)}
+PACKAGES = {
+    SKILL: SKILL_FILES,
+    "fast-demo": ("SKILL.md",),
+    "bulk-load": ("SKILL.md", "template.csv"),
+}
 REPOSITORY_FILES = {
     ".github/workflows/release.yml",
     ".githooks/pre-commit",

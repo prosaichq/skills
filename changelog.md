@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.0
+
+- **Bulk load** is a new skill that adds a practice's client list to Prosaic: clients, their entities and unconnected bank accounts. It reads any column layout, looks entities up on the NZBN register, chooses each entity's chart template from the workspace, and never sends invites.
+
 ## v1.7.0
 
 - **Fast demo** shares a link to review the conversion journal as soon as it is posted.

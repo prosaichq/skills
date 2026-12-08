@@ -4,8 +4,13 @@ Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountant
 
 ## List of skills
 
-- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.7.0/conversions-v1.7.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.7.0/conversions-chatgpt-v1.7.0.zip)
-- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.7.0/fast-demo-v1.7.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.7.0/fast-demo-chatgpt-v1.7.0.zip) · [Read it](skills/fast-demo/SKILL.md)
+- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/conversions-v1.8.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/conversions-chatgpt-v1.8.0.zip)
+- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/fast-demo-v1.8.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/fast-demo-chatgpt-v1.8.0.zip) · [Read it](skills/fast-demo/SKILL.md)
+- **Bulk load** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/bulk-load-v1.8.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/bulk-load-chatgpt-v1.8.0.zip) · [Read it](skills/bulk-load/SKILL.md)
+
+## When to use Bulk load
+
+Add a whole client list at once. Upload a CSV or Excel list of clients and their entities, in any column layout, with optional bank accounts for each entity. Bulk load matches the columns, looks each entity up on the NZBN register, picks a chart template from your workspace, and creates everything after one approval. It never invites clients. Start from the [blank template](skills/bulk-load/template.csv).
 
 ## When to use Fast demo
 
