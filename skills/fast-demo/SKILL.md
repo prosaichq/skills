@@ -221,7 +221,7 @@ Reply in this format:
 3. **Review the flagged mapping calls:** list the ⚑ items in one line.
 4. **Check it ties back to Xero:** reply **"Check"** and I'll compare Prosaic's trial balance with your Xero one.
 
-**If the user asks to check the tie-out:** call `compare_trial_balance` once (cumulative) at the latest date, with a row for every Xero account and a `mapping` from each Xero code to its Prosaic code. If the report hasn't caught up yet, the tool retries once. If it still shows no balances, say the report is still updating and offer to try again in a minute. Check earlier dates only if the latest one doesn't tie. Report any difference; never adjust silently.
+**If the user asks to check the tie-out:** call `compare_trial_balance` once (cumulative) at the latest date, with a row for every Xero account and a `mapping` from each Xero code to its Prosaic code. If the report hasn't caught up yet, the tool retries once. If it returns `TRIAL_BALANCE_NOT_READY`, say the report is still updating and offer to try again in a minute — don't compare earlier dates. Check earlier dates only if the latest one returns a comparison that doesn't tie. Report any difference; never adjust silently.
    > ✅ **[Trial balance](<app>/reports/trial-balance?entityId=<entityId>)** ties to Xero: <total> each side.
 
 **Optional**
