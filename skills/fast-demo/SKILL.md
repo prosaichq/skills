@@ -1,6 +1,6 @@
 ---
 name: fast-demo
-description: Fast demo of moving one Xero client into Prosaic from a trial balance alone, using either a real client's export or the built-in Xero Demo Company. Use when someone asks for the Prosaic fast demo, or wants a quick first pass with only a Xero trial balance. Sets up the entity, maps the chart, posts opening and movement balances, ties out, then lists next steps. For a full conversion, several entities or shared chart templates, use the conversions skill.
+description: Fast demo of moving one Xero client into Prosaic from a trial balance alone, using either a real client's export or the built-in Xero Demo Company. Use when someone asks for the Prosaic fast demo, or wants a quick first pass with only a Xero trial balance. Sets up the entity, maps the chart, posts opening and movement balances, shares the journal, then lists next steps, including an optional tie-out. For a full conversion, several entities or shared chart templates, use the conversions skill.
 ---
 
 # Fast demo: Xero → Prosaic
@@ -18,7 +18,7 @@ This is a demo, so speed matters as much as accuracy.
   - Entity: the `settingsUrl` itself
   - Chart of accounts: `<app>/entities/<entityId>/chart`
   - Journal: `<app>/entities/<entityId>/journals/<logicalJournalId>`, or the journal's `id` if `logicalJournalId` is empty
-  - Trial balance: `<app>/reports/trial-balance?entityId=<entityId>`
+  - Trial balance (only after the optional tie-out): `<app>/reports/trial-balance?entityId=<entityId>`
 
 **Inputs:** the Prosaic connector, and either a Xero trial balance export (Excel) or the built-in Demo Company trial balance below. Nothing else is required.
 
@@ -30,7 +30,7 @@ Before calling any tool, open your first reply with this, once only:
 > 1. **Create an entity** in Prosaic, looking up its details on the NZBN register or the web.
 > 2. **Choose the chart template** that fits best and map your Xero accounts to it.
 > 3. **Post the opening balances**, plus any comparative year you include.
-> 4. **Check it all ties back to Xero**, then suggest next steps, such as connecting bank accounts to start coding, setting up GST, or importing assets and invoices.
+> 4. **Share the journal for you to review**, then suggest next steps, such as checking it ties back to Xero, connecting bank accounts to start coding, setting up GST, or importing assets and invoices.
 >
 > **Your Xero file isn't touched.** I only read the trial balance. Nothing is created in Prosaic until you approve it, and you can remove it all afterwards by deleting the entity.
 
@@ -195,16 +195,17 @@ If the app can show buttons or a multiple-choice question, offer **Go (recommend
 
 ## Step 6 · Write, post and tie out
 
-After approval, write in this order without asking again. Each numbered item is one call, or two for the chart. Post the progress line straight after each one, then move on.
+After approval, write in this order without asking again. Each numbered item is one call, or two for the chart. That is the whole of this step: create, update the chart, post. Post the progress line straight after each one, then move on.
 
 1. `create_entity` (with `expectedWorkspaceId`, `type`, `accountTemplateId`, `industryCode`, `nzbn` if matched, `conversionDate: C`, `isGstRegistered`, plus `gstNumber` for the Demo Company). Take the No GST `taxRateId` from its `taxRates` response. Don't call `list_entities` again.
    > 🏢 Created **[<entity name>](<settingsUrl>)** with the <template> chart.
 2. **Chart changes, only if there are any.** Send every rename, new account and hide as one batch: `preview_chart_changes` (with `expectedTemplateId` set to the template you chose), then `apply_chart_changes` with the same batch, its token and an idempotency key you make up. Don't use `update_chart_account` or `create_chart_account` one at a time. Skip this step when there are no changes.
    > 🗂️ Updated the **[chart of accounts](<app>/entities/<entityId>/chart)**: <n> renamed, <n> added, <n> combined.
-3. **All journals in one call:** `create_journals` with `autoPost: true` and an `idempotencyKey` you make up. Journal lines take account codes, so you don't need to list the chart first. Check the totals in the response.
-   > 🧾 Posted the **[opening balance journal](<journal link>)**: <n> lines, <total> each side. Add one link for each extra journal.
-4. **Tie-out, one call:** `compare_trial_balance` (cumulative) at the latest date, with a row for every Xero account and a `mapping` from each Xero code to its Prosaic code. It must return no differences. Check earlier dates only if this one doesn't tie. Report any difference; never adjust silently.
-   > ✅ **[Trial balance](<app>/reports/trial-balance?entityId=<entityId>)** ties to Xero: <total> each side.
+3. **All journals in one call:** `create_journals` with `autoPost: true` and an `idempotencyKey` you make up. Journal lines take account codes, so you don't need to list the chart first. Check that the totals in the response match the plan. This is the only check at this stage.
+   > 🧾 Posted the conversion journal: <n> lines, <total> each side. **[Review the journal in Prosaic](<journal link>)**
+   Add one review link for each extra journal.
+
+Don't check the trial balance now. Prosaic's reports can take a minute to catch up with new journals, so the tie-out is offered at the end instead (Step 7).
 
 If a call fails, say so in one line, fix what it names and retry once. If it fails again, stop and report what was created so far, with links.
 
@@ -212,12 +213,16 @@ If a call fails, say so in one line, fix what it names and retry once. If it fai
 
 Reply in this format:
 
-**Done:** one line, with the four links from Step 6 (entity, chart of accounts, journal, trial balance). Don't repeat the progress lines. Add one line: "To undo this demo, delete the entity in Prosaic. That permanently removes its journals and accounts."
+**Done:** one line, with the links from Step 6 (entity, chart of accounts, journal). Don't repeat the progress lines. Add one line: "To undo this demo, delete the entity in Prosaic. That permanently removes its journals and accounts."
 
 **Next steps**
 1. **Connect bank accounts.** Invite your client to connect their bank accounts, or connect your own. Assign the accounts to this entity, then post the opening balance journals from Suspense to each bank account. Prosaic brings in past transactions automatically, so you can start coding from the conversion date.
 2. **Set up GST.** For the Demo Company, say that 111-111-111 is a placeholder and skip the rest of this step. Otherwise, add the GST number (or use the one from the NZBN record), the filing period and the start date (on or after C). Then decide whether to turn on automatic GST returns.
 3. **Review the flagged mapping calls:** list the ⚑ items in one line.
+4. **Check it ties back to Xero:** reply **"Check"** and I'll compare Prosaic's trial balance with your Xero one.
+
+**If the user asks to check the tie-out:** call `compare_trial_balance` once (cumulative) at the latest date, with a row for every Xero account and a `mapping` from each Xero code to its Prosaic code. If the report hasn't caught up yet, the tool retries once. If it still shows no balances, say the report is still updating and offer to try again in a minute. Check earlier dates only if the latest one doesn't tie. Report any difference; never adjust silently.
+   > ✅ **[Trial balance](<app>/reports/trial-balance?entityId=<entityId>)** ties to Xero: <total> each side.
 
 **Optional**
 - **Open invoices and bills at C:** Export **Invoices → Awaiting Payment** and **Bills → Awaiting Payment** from Xero as at B and attach them. Offer to create them in Prosaic and post the AR/AP reversal journal to sales and expenses. If AR and AP are zero in the trial balance, say there's nothing to bring across.

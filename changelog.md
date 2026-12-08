@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.7.0
+
+- **Fast demo** shares a link to review the conversion journal as soon as it is posted.
+- The trial balance tie-out is now offered at the end, alongside the next steps, so the demo finishes sooner. Prosaic's reports can take a minute to catch up with new journals.
+
 ## v1.6.0
 
 - **Fast demo** runs faster. It calls tools in parallel, reads the chart template once, writes chart changes and journals in single batches, and ties out once.
