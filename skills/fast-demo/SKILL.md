@@ -203,7 +203,7 @@ After approval, write in this order without asking again. Each numbered item is 
    > 🗂️ Updated the **[chart of accounts](<app>/entities/<entityId>/chart)**: <n> renamed, <n> added, <n> combined.
 3. **All journals in one call:** `create_journals` with `autoPost: true` and an `idempotencyKey` you make up. Journal lines take account codes, so you don't need to list the chart first. Check the totals in the response.
    > 🧾 Posted the **[opening balance journal](<journal link>)**: <n> lines, <total> each side. Add one link for each extra journal.
-4. **Tie-out, one call:** `compare_trial_balance` (cumulative) at the latest date, with a row for every Xero account and a `mapping` from each Xero code to its Prosaic code. It must return no differences. Check earlier dates only if this one doesn't tie. Report any difference; never adjust silently.
+4. **Tie-out, one call:** `compare_trial_balance` (cumulative) at the latest date, with grouped rows keyed by Prosaic code (net every Xero account that maps to the same target into one row, including banks on Suspense). It must return `isTied: true`. Check earlier dates only if this one doesn't tie. Report any difference; never adjust silently.
    > ✅ **[Trial balance](<app>/reports/trial-balance?entityId=<entityId>)** ties to Xero: <total> each side.
 
 If a call fails, say so in one line, fix what it names and retry once. If it fails again, stop and report what was created so far, with links.
