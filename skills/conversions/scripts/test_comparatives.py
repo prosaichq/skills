@@ -108,8 +108,12 @@ class BuildComparativesTest(unittest.TestCase):
 
     def test_resolves_export_qualified_row_keys_for_earlier_periods(self):
         # match-accounts qualifies @row keys with the export asAt when another Trial Balance is matched.
-        # Comparative periods reuse those export row keys under earlier comparison dates.
-        mapping = {"200": "200", "477": "477", "2026-03-31:@row-6": "090", "970": "970", "960": "960"}
+        # Comparative periods reuse those export row keys under earlier comparison dates, even when a
+        # cutoff export maps the same @row number to a different account.
+        mapping = {
+            "200": "200", "477": "477", "2026-03-31:@row-6": "090", "2026-09-30:@row-6": "091",
+            "970": "970", "960": "960",
+        }
         result = build_comparatives({"asAt": "2026-03-31", "periods": PERIODS}, mapping, args())
         self.assertEqual(lines_by_code(result["createJournals"]["journals"][0])["090"], Decimal("1100.00"))
         self.assertEqual(lines_by_code(result["createJournals"]["journals"][1])["090"], Decimal("700.00"))

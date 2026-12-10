@@ -119,6 +119,24 @@ class MatchAccountsTest(unittest.TestCase):
         lines, _, _ = prepare_mapping(earlier_period, mapping)
         self.assertEqual([target for _, target, _, _ in lines], ["090", "400", "400"])
 
+    def test_earlier_period_prefers_year_end_when_cutoff_reuses_row_for_another_account(self):
+        # A mid-year cutoff can legitimately map the same @row number to a different blank-code bank.
+        # Earlier comparison periods still belong to the year-end export's row layout.
+        earlier_period = {"asAt": "2024-03-31", "rows": [
+            tb_row("", "Cheque Account", "Bank", key="@row-5"),
+        ]}
+        cutoff = {"asAt": "2025-09-30", "rows": [
+            tb_row("", "Savings Account", "Bank", key="@row-5"),
+        ]}
+        mapping = {
+            "2025-03-31:@row-5": "090",
+            "2025-09-30:@row-5": "091",
+        }
+        earlier_lines, _, _ = prepare_mapping(earlier_period, mapping)
+        cutoff_lines, _, _ = prepare_mapping(cutoff, mapping)
+        self.assertEqual([target for _, target, _, _ in earlier_lines], ["090"])
+        self.assertEqual([target for _, target, _, _ in cutoff_lines], ["091"])
+
 
 class ChartAccountsTest(unittest.TestCase):
     def test_rejects_partial_page_set(self):

@@ -753,6 +753,8 @@ def mapping_target(mapping, key, as_at=""):
     accept that qualified form when the bare export key is absent. Comparative periods reuse the
     export's row keys under earlier dates, so also accept a unique asAt-qualified entry for the
     same @row key when the period date itself was not the export date used in match-accounts.
+    When several exports reuse a row number for different accounts (year end vs mid-year cutoff),
+    prefer the earliest dated qualified entry: earlier periods share the year-end export's keys.
     """
     candidates = [key]
     if as_at and key.startswith("@"):
@@ -764,12 +766,17 @@ def mapping_target(mapping, key, as_at=""):
     if key.startswith("@"):
         suffix = f":{key}"
         found = [
-            value.strip() for map_key, value in mapping.items()
+            (map_key, value.strip()) for map_key, value in mapping.items()
             if isinstance(map_key, str) and map_key.endswith(suffix)
             and isinstance(value, str) and value.strip()
         ]
-        if len(set(found)) == 1:
-            return found[0]
+        targets = {value for _, value in found}
+        if len(targets) == 1:
+            return next(iter(targets))
+        dated = sorted(
+            (map_key[: -len(suffix)], value) for map_key, value in found if map_key[: -len(suffix)])
+        if dated:
+            return dated[0][1]
     return None
 
 
