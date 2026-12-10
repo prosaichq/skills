@@ -118,6 +118,20 @@ class BuildComparativesTest(unittest.TestCase):
         self.assertEqual(lines_by_code(result["createJournals"]["journals"][0])["090"], Decimal("1100.00"))
         self.assertEqual(lines_by_code(result["createJournals"]["journals"][1])["090"], Decimal("700.00"))
 
+    def test_earlier_trial_balance_does_not_steal_comparative_row_mapping(self):
+        # An older matched Trial Balance can qualify the same @row to another account. Comparative
+        # periods still use the year-end export's keys, so balances must land on that account.
+        mapping = {
+            "200": "200", "477": "477",
+            "2023-03-31:@row-6": "080", "2026-03-31:@row-6": "090", "2026-09-30:@row-6": "091",
+            "970": "970", "960": "960",
+        }
+        result = build_comparatives({"asAt": "2026-03-31", "periods": PERIODS}, mapping, args())
+        self.assertEqual(lines_by_code(result["createJournals"]["journals"][0])["090"], Decimal("1100.00"))
+        self.assertEqual(lines_by_code(result["createJournals"]["journals"][1])["090"], Decimal("700.00"))
+        self.assertNotIn("080", lines_by_code(result["createJournals"]["journals"][0]))
+        self.assertNotIn("080", lines_by_code(result["createJournals"]["journals"][1]))
+
     def test_needs_retained_earnings_when_it_cannot_be_found(self):
         renamed = [{**p, "rows": [dict(r, name="Accumulated Funds") if r["key"] == "960" else r
                                   for r in p["rows"]]} for p in PERIODS]

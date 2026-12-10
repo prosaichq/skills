@@ -137,6 +137,21 @@ class MatchAccountsTest(unittest.TestCase):
         self.assertEqual([target for _, target, _, _ in earlier_lines], ["090"])
         self.assertEqual([target for _, target, _, _ in cutoff_lines], ["091"])
 
+    def test_earlier_period_ignores_older_trial_when_row_targets_disagree(self):
+        # An older Trial Balance in the plan (for example at B) can reuse @row-N for another account.
+        # Comparative periods still belong to the later year-end export, so pick that target — not the
+        # earliest dated mapping overall.
+        middle_period = {"asAt": "2025-03-31", "rows": [
+            tb_row("", "Cheque Account", "Bank", key="@row-5"),
+        ]}
+        mapping = {
+            "2024-03-31:@row-5": "080",
+            "2026-03-31:@row-5": "090",
+            "2026-09-30:@row-5": "091",
+        }
+        lines, _, _ = prepare_mapping(middle_period, mapping)
+        self.assertEqual([target for _, target, _, _ in lines], ["090"])
+
 
 class ChartAccountsTest(unittest.TestCase):
     def test_rejects_partial_page_set(self):
