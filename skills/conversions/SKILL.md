@@ -1,6 +1,6 @@
 ---
 name: conversions
-description: Move accounting records into Prosaic. Use when an accountant wants to convert one or several entities from Xero, or check that their firm's standard chart templates are ready for conversions. Maps only the accounts with balances to the firm's standard chart, then brings across opening balances, fixed assets, and optional comparatives, transaction history or unpaid invoices.
+description: Move accounting records into Prosaic. Use when an accountant wants to convert one or several entities from Xero, or check that their firm's standard chart templates are ready for conversions. Maps only the accounts with balances to the firm's standard chart, then brings across opening balances, fixed assets, and optional comparatives, transaction history or unpaid invoices and bills.
 ---
 
 # Conversions to Prosaic

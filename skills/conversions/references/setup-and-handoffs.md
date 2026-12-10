@@ -72,6 +72,9 @@ Use the connector's advertised fields and allow for tool prefixes. If a tool is 
 | `create_contact` | 6 | Create the approved missing contacts in the app. |
 | `create_invoice` | 6 | Enter the approved pilot and remainder in the app. |
 | `get_invoice` | 6 | Verify the pilot amount and status in Prosaic. |
+| `list_bills` | 6, 8 | Check bill duplicates and amounts due in Prosaic. |
+| `create_bill` | 6 | Enter the approved pilot and remainder in Bills. |
+| `approve_bill` | 6 | Approve each entered bill in Bills. |
 | `get_general_ledger_entries` | 6–8 | Read the report in Prosaic and save the relevant rows privately. |
 | `compare_trial_balance` | 4, 8 | Fetch a Prosaic trial balance and use the local comparison script. |
 | `get_trial_balance` | 4, 8 | Export Prosaic trial balance data for the exact date and compare by account with code. |
@@ -86,7 +89,7 @@ This conversion skill handles opening balances and comparatives itself, so it do
 
 ## Connecting Prosaic
 
-Use the connector to prepare the chart, set up the entity, and post balances, assets, invoices and reversals. Every write needs the accountant’s approval.
+Use the connector to prepare the chart, set up the entity, and post balances, assets, invoices, bills and reversals. Every write needs the accountant’s approval.
 
 The server address is `https://mcp.prosaic.works/mcp`. They sign in with their own Prosaic login in the browser, and should never give you a password or token in chat. Admin access gives the fullest access.
 

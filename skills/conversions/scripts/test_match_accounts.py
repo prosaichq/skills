@@ -101,6 +101,57 @@ class MatchAccountsTest(unittest.TestCase):
         self.assertEqual([target for _, target, _, _ in earlier_lines], ["400", "400"])
         self.assertEqual([target for _, target, _, _ in later_lines], ["500", "500"])
 
+    def test_earlier_comparative_period_resolves_export_qualified_row_keys(self):
+        # Comparison-column periods reuse the export's @row keys, but match-accounts qualifies those
+        # keys with the export asAt when another Trial Balance is also matched.
+        export_as_at = "2025-03-31"
+        earlier_period = {"asAt": "2024-03-31", "rows": [
+            tb_row("", "Cheque Account", "Bank", key="@row-5"),
+            tb_row("400", "Advertising A", key="@row-10"),
+            tb_row("400", "Advertising B", key="@row-11"),
+        ]}
+        mapping = {
+            f"{export_as_at}:@row-5": "090",
+            f"{export_as_at}:@row-10": "400",
+            f"{export_as_at}:@row-11": "400",
+            "2025-09-30:@row-5": "090",
+        }
+        lines, _, _ = prepare_mapping(earlier_period, mapping)
+        self.assertEqual([target for _, target, _, _ in lines], ["090", "400", "400"])
+
+    def test_earlier_period_prefers_year_end_when_cutoff_reuses_row_for_another_account(self):
+        # A mid-year cutoff can legitimately map the same @row number to a different blank-code bank.
+        # Earlier comparison periods still belong to the year-end export's row layout.
+        earlier_period = {"asAt": "2024-03-31", "rows": [
+            tb_row("", "Cheque Account", "Bank", key="@row-5"),
+        ]}
+        cutoff = {"asAt": "2025-09-30", "rows": [
+            tb_row("", "Savings Account", "Bank", key="@row-5"),
+        ]}
+        mapping = {
+            "2025-03-31:@row-5": "090",
+            "2025-09-30:@row-5": "091",
+        }
+        earlier_lines, _, _ = prepare_mapping(earlier_period, mapping)
+        cutoff_lines, _, _ = prepare_mapping(cutoff, mapping)
+        self.assertEqual([target for _, target, _, _ in earlier_lines], ["090"])
+        self.assertEqual([target for _, target, _, _ in cutoff_lines], ["091"])
+
+    def test_earlier_period_ignores_older_trial_when_row_targets_disagree(self):
+        # An older Trial Balance in the plan (for example at B) can reuse @row-N for another account.
+        # Comparative periods still belong to the later year-end export, so pick that target — not the
+        # earliest dated mapping overall.
+        middle_period = {"asAt": "2025-03-31", "rows": [
+            tb_row("", "Cheque Account", "Bank", key="@row-5"),
+        ]}
+        mapping = {
+            "2024-03-31:@row-5": "080",
+            "2026-03-31:@row-5": "090",
+            "2026-09-30:@row-5": "091",
+        }
+        lines, _, _ = prepare_mapping(middle_period, mapping)
+        self.assertEqual([target for _, target, _, _ in lines], ["090"])
+
 
 class ChartAccountsTest(unittest.TestCase):
     def test_rejects_partial_page_set(self):

@@ -11,7 +11,7 @@ The firm's standard chart decides the accounts. Do not ask for the client's Char
 | # | Question | Answers | What it changes |
 | --- | --- | --- | --- |
 | a | What is the conversion date **C**? | A date, in text | The first day Prosaic owns. Recommend the first day of a GST period, ideally the first day of a financial year. Every other date follows from it. |
-| b | How much history as balances? | One opening balance (recommended) · Opening balance and comparative years | Comparatives add a year-end Trial Balance for each extra year. Ask how many years. |
+| b | How much history as balances? | One opening balance (recommended) · Opening balance and comparative years | Comparatives come from the same Trial Balance export, with one comparison column for each earlier year end. Ask how many years. |
 | c | Bring across transaction detail (General Ledger)? | No (recommended) · Yes | Yes moves the opening balance date **B** back to an earlier year end, and adds a General Ledger Detail import from the day after **B** to the day before **C**. |
 | d | Does the client have unpaid sales invoices or bills at **C**? | None · Invoices · Bills · Both | See [invoices and bills](#invoices-and-bills). |
 | e | Are fixed assets depreciated in Xero to the day before **C**? | Yes · No · No fixed assets | No means stop the register until depreciation is run in Xero and the register is exported again. Balances can go ahead. |
@@ -22,12 +22,13 @@ The firm's standard chart decides the accounts. Do not ask for the client's Char
 | Answer | Opening balance date **B** | Files to export from Xero |
 | --- | --- | --- |
 | One opening balance, no General Ledger | The day before **C** | Trial Balance at **B** |
-| Comparative years | The earliest year end in the plan | Trial Balance at the day before **C**, and at each year end from **B** through to then |
+| Comparative years | The earliest year end in the plan | One Trial Balance at the day before **C**, compared with the previous year end and each one back to **B** (Compare with: one period per extra year, period 1 year) |
 | General Ledger | An earlier year end, usually the one before the last full year | Trial Balance at **B**, Trial Balance at the day before **C** for the tie-out, and General Ledger Detail from the day after **B** to the day before **C** |
 | Fixed assets | — | Fixed asset register CSV, with depreciation to the day before **C** |
 | Unpaid sales invoices | — | Invoices → Awaiting Payment, at the day before **C** |
+| Unpaid bills | — | Bills → Awaiting Payment, at the day before **C** |
 
-   When comparative years and General Ledger both apply, set **B** from the General Ledger answer and export the union of both file lists. Each Trial Balance is an Excel export for one date with no comparison columns (Reporting → All reports). For the General Ledger Detail, tick every column, including Account Code and Journal ID, and set grouping to None.
+   When comparative years and General Ledger both apply, set **B** from the General Ledger answer and export the union of both file lists. Each Trial Balance is an Excel export (Reporting → All reports). Add comparison columns only for comparative years, and only when the day before **C** is a financial year end: Xero dates each comparison on the same day in earlier years. When **C** falls part way through a financial year, ask for one export at the last year end with the comparison columns, plus one at the day before **C** with none. For the General Ledger Detail, tick every column, including Account Code and Journal ID, and set grouping to None.
 
 3. **Ask for the setup facts in the same reply, in text.** Each client's full name and email; the GST number and GST period; the NZBN if the accountant knows it; the institution, name and full NZ account number of every bank account, or that there are none. Expect these in any format: a list, a table, a pasted statement header, a screenshot. Do not require a particular layout. For a GST-registered client, ask whether Prosaic should create a GST return automatically for each period (`autoCreateGstReturns`, no default) and whether to send the client an invite.
    - Do not ask what the business does. If the accountant gave an NZBN, or `search_nzbn` on the legal name returns exactly one registered match, take the industry code from that NZBN record and show the match in the proposal. Treat the NZBN as confirmed once the accountant has given it or approved the proposal that shows it, and do not ask again about the industry code. Ask about the business only when the NZBN match is missing or ambiguous.
@@ -36,7 +37,7 @@ The firm's standard chart decides the accounts. Do not ask for the client's Char
 
 | Show | Derive from |
 | --- | --- |
-| Each Trial Balance date against the plan | Trial Balance **As at** date. Stop if a date does not match the agreed plan. |
+| Each Trial Balance date against the plan | Trial Balance **As at** date and each comparison column's date (`periods`). Stop if a date does not match the agreed plan. |
 | Column layout, debits, credits and difference | Trial Balance headers and calculated totals |
 | Bank rows, FX rows and quoted rates | Account type **Bank**, row markers **[FX]** and the footer |
 | Depreciation through the day before **C** | Register **DepreciationToDate** |
@@ -48,8 +49,9 @@ If the accountant wants to export from Prosaic instead, use [the export guide](h
 
 ### Invoices and bills
 
-- **Unpaid sales invoices** come across one by one only for a client on Xero's payments basis, using [Stage 6](#stage-6--bring-across-unpaid-invoices). Confirm the Xero GST basis for this decision only. For a client on the invoice or hybrid basis, or one that is not GST registered, the balance stays in Accounts Receivable. The client codes each payment received to Accounts Receivable.
-- **Unpaid bills** stay in Accounts Payable as a balance. The client codes each payment to Accounts Payable. On the payments basis, the GST on those bills is not claimed through that coding, so tell the accountant to raise it with Prosaic.
+Unpaid sales invoices and bills come across one by one only for a client on Xero's payments basis, using [Stage 6](#stage-6--bring-across-unpaid-invoices-and-bills). Both follow the same steps: create each document on its issue date, then post a reversal so the amounts already in the balances are not counted twice. Confirm the Xero GST basis for this decision only.
+
+For a client on the invoice or hybrid basis, or one that is not GST registered, the balances stay in Accounts Receivable and Accounts Payable. The client codes each payment received to Accounts Receivable and each payment made to Accounts Payable.
 
 ### Tracking categories
 
@@ -79,6 +81,8 @@ Follow [bank accounts and balances](posting.md#bank-accounts). Build the mapping
 
 If the accountant supplied a [code map file](code-map.md), use its Stage 4 instructions before deriving the opening-balance mapping. Look up `preview_chart_changes` and `apply_chart_changes` when it proposes entity chart edits.
 
+For comparative years, build the opening journal and one movement journal per later year end with the [comparatives command](scripts.md#build-the-comparative-journals). When the day before **C** is not a year end, pass that Trial Balance as `--cutoff` so the last movement brings balances to the conversion cutoff. Show each date's totals and any retained earnings line it reports.
+
 **Approval 2** Show the bank links or placeholders, any chart changes, the opening journal and any comparatives, and the fixed asset types, drafts and activation if the details are ready. Put the debit and credit totals side by side. For a bank chart account that will be assigned on save, show the confirmed account and mark its code as pending. After approval, create or link the bank accounts, use their saved chart codes, build and check the journal with code, and post only if it still matches the approved proposal. When the General Ledger is in scope, the final Trial Balance is for checking the imported history.
 
 **Checkpoint** Journal receipts match the approved postings. Check each posted balance date using the [tie-out workflow](posting.md#tie-out) before relying on it.
@@ -89,13 +93,18 @@ If there are assets, follow [Fixed assets](posting.md#fixed-assets). Name asset 
 
 **Checkpoint** The expected assets are active and the schedule and ledger agree with the source register, or differences are recorded.
 
-## Stage 6 · Bring across unpaid invoices
+## Stage 6 · Bring across unpaid invoices and bills
 
-Use this stage only when requested and the accountant confirms the Xero payments basis. Ask the accountant before enabling the workspace-wide [Accounts Receivable beta](https://help.prosaic.works/article/143-accounts-receivable-beta).
+Use this stage only when requested and the accountant confirms the Xero payments basis. For invoices, ask the accountant before enabling the workspace-wide [Accounts Receivable beta](https://help.prosaic.works/article/143-accounts-receivable-beta). Bills need no beta.
 
-Follow [Unpaid invoices](posting.md#unpaid-invoices), including the pilot. After posting, make a No GST reversal for each issue year to offset the duplicate balances. Date it at year-end, or the day before **C** for the current year. Debit the sales amounts excluding GST and the GST amount, then credit Accounts Receivable for the total. Unpaid bills stay as balances. Ask the accountant or Prosaic how to handle GST that needs to be claimed on payment.
+Follow [Unpaid invoices and bills](posting.md#unpaid-invoices-and-bills), including the pilot. After creating them, make a No GST reversal for each issue year to offset the duplicate balances. Date it at year-end, or the day before **C** for the current year.
 
-**Checkpoint** Open invoices agree with Xero and Accounts Receivable at the conversion cutoff.
+- **Invoices:** debit each sales account with its amount excluding GST and debit GST with the GST amount, then credit Accounts Receivable for the total.
+- **Bills:** debit Accounts Payable for the total, then credit each expense account with its amount excluding GST and credit GST with the GST amount.
+
+Use one journal per issue year covering both when the client has invoices and bills.
+
+**Checkpoint** Open invoices agree with Xero and Accounts Receivable, and open bills with Accounts Payable, at the conversion cutoff.
 
 ## Stage 7 · Import transaction history in Prosaic
 
@@ -105,9 +114,9 @@ For the history option, check dates, Account Code, Journal ID, and the import li
 
 ## Stage 8 · Tie out and hand over
 
-Run [Tie-out](posting.md#tie-out) using the approved account mapping. Compare the ledger with Xero by account, verify Charts V2 report placement, tie out asset cost and depreciation, and check bank statements and any unpaid invoices. If the tool returns `TRIAL_BALANCE_NOT_READY`, follow the pending-report steps in Tie-out. Show differences and unresolved checks in one table.
+Run [Tie-out](posting.md#tie-out) using the approved account mapping. Compare the ledger with Xero by account, verify Charts V2 report placement, tie out asset cost and depreciation, and check bank statements and any unpaid invoices and bills. If the tool returns `TRIAL_BALANCE_NOT_READY`, follow the pending-report steps in Tie-out. Show differences and unresolved checks in one table.
 
-Give one list of remaining handoffs, such as suspense reclasses, bank feeds, depreciation runs, later purchases, or inaccessible settings. Offer to attach the exports in Files and include the journal, asset and invoice IDs in the close-out. Ask the accountant to sign off on the verified checks and any agreed exceptions.
+Give one list of remaining handoffs, such as suspense reclasses, bank feeds, depreciation runs, later purchases, or inaccessible settings. Offer to attach the exports in Files and include the journal, asset, invoice and bill IDs in the close-out. Ask the accountant to sign off on the verified checks and any agreed exceptions.
 
 ## Rules for every stage
 
