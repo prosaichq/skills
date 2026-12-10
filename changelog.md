@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9.0
+
+- **Conversions** reads comparative years from one Trial Balance export. Export the Trial Balance at the day before the conversion date with one comparison column for each earlier year end. The skill posts the earliest year end in full, then calculates a movement journal for each later year, so every year end ties to Xero.
+- Unpaid bills now come across like unpaid invoices for clients on the payments basis. Each bill is created and approved on its issue date, then a reversal journal stops the amounts already in the balances counting twice.
+
 ## v1.8.0
 
 - **Bulk load** is a new skill that adds a practice's client list to Prosaic: clients, their entities and unconnected bank accounts. It reads any column layout, looks entities up on the NZBN register, chooses each entity's chart template from the workspace, and never sends invites.
