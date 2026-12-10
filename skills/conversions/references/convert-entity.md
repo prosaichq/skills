@@ -81,7 +81,7 @@ Follow [bank accounts and balances](posting.md#bank-accounts). Build the mapping
 
 If the accountant supplied a [code map file](code-map.md), use its Stage 4 instructions before deriving the opening-balance mapping. Look up `preview_chart_changes` and `apply_chart_changes` when it proposes entity chart edits.
 
-For comparative years, build the opening journal and one movement journal per later year end with the [comparatives command](scripts.md#build-the-comparative-journals). Show each year's totals and any retained earnings line it reports.
+For comparative years, build the opening journal and one movement journal per later year end with the [comparatives command](scripts.md#build-the-comparative-journals). When the day before **C** is not a year end, pass that Trial Balance as `--cutoff` so the last movement brings balances to the conversion cutoff. Show each date's totals and any retained earnings line it reports.
 
 **Approval 2** Show the bank links or placeholders, any chart changes, the opening journal and any comparatives, and the fixed asset types, drafts and activation if the details are ready. Put the debit and credit totals side by side. For a bank chart account that will be assigned on save, show the confirmed account and mark its code as pending. After approval, create or link the bank accounts, use their saved chart codes, build and check the journal with code, and post only if it still matches the approved proposal. When the General Ledger is in scope, the final Trial Balance is for checking the imported history.
 

@@ -86,18 +86,20 @@ Use this instead of `build-journal` when the Trial Balance has comparison column
 ```sh
 python3 -I scripts/read_xero_exports.py build-comparatives trial.json mapping.json \
   --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out comparatives.json
+python3 -I scripts/read_xero_exports.py build-comparatives year-end.json mapping.json \
+  --cutoff cutoff.json --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out comparatives.json
 ```
 
-It posts the earliest date in full, then one movement journal for each later date. Profit and loss accounts carry the full year. Other accounts carry the change since the previous date. Retained earnings leaves out the previous year's profit, because Prosaic rolls that in at the year end, so it only carries other entries. Lines are netted per Prosaic account.
+It posts the earliest date in full, then one movement journal for each later date. Profit and loss accounts carry the full year (or year-to-date at a mid-year cutoff). Other accounts carry the change since the previous date. Retained earnings leaves out the previous year's profit, because Prosaic rolls that in at the year end, so it only carries other entries. Lines are netted per Prosaic account. When conversion falls mid-year, pass the day-before-**C** Trial Balance as `--cutoff` so the last movement reaches the conversion cutoff.
 
 | Output | Use |
 | --- | --- |
 | `createJournals` | The `create_journals` input: every journal, `autoPost: true`, No GST, compact receipt fields and an `idempotencyKey` to reuse on a retry. |
 | `journals` | Each date with `kind` (opening or movement), `lineCount` and debit and credit totals, for the approval table. |
 | `retainedEarnings` | The Prosaic code treated as retained earnings. |
-| `comparisons` | One `compare_trial_balance` fragment per date, for the tie-out at each year end. |
+| `comparisons` | One `compare_trial_balance` fragment per date, for the tie-out at each balance date. |
 
-Every date except the last must be a financial year end, and each must be one financial year after the one before. Use `--fy-start-month` for a year that does not start in April. The command finds retained earnings by its Xero name. Pass `--retained-earnings CODE` when the client calls it something else. It fails on an unbalanced year, a mapping gap, or a Prosaic account that takes both profit and loss and balance sheet rows.
+Every date except the last must be a financial year end, and consecutive year ends must be one financial year apart. The last date may be a mid-year cutoff within the financial year after the previous year end (`--cutoff`). Use `--fy-start-month` for a year that does not start in April. The command finds retained earnings by its Xero name. Pass `--retained-earnings CODE` when the client calls it something else. It fails on an unbalanced year, a mapping gap, or a Prosaic account that takes both profit and loss and balance sheet rows.
 
 ## Check an approved mapping against Prosaic
 

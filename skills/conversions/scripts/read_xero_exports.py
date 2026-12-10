@@ -750,7 +750,9 @@ def mapping_target(mapping, key, as_at=""):
     """Resolve a Trial Balance row key in an approved mapping.
 
     match-accounts stores @row keys as asAt:@row when more than one Trial Balance is matched, so
-    accept that qualified form when the bare export key is absent.
+    accept that qualified form when the bare export key is absent. Comparative periods reuse the
+    export's row keys under earlier dates, so also accept a unique asAt-qualified entry for the
+    same @row key when the period date itself was not the export date used in match-accounts.
     """
     candidates = [key]
     if as_at and key.startswith("@"):
@@ -759,6 +761,15 @@ def mapping_target(mapping, key, as_at=""):
         value = mapping.get(candidate)
         if isinstance(value, str) and value.strip():
             return value.strip()
+    if key.startswith("@"):
+        suffix = f":{key}"
+        found = [
+            value.strip() for map_key, value in mapping.items()
+            if isinstance(map_key, str) and map_key.endswith(suffix)
+            and isinstance(value, str) and value.strip()
+        ]
+        if len(set(found)) == 1:
+            return found[0]
     return None
 
 
@@ -851,20 +862,41 @@ def build_comparatives(trial, mapping, args):
     Profit and loss accounts carry the full year's amount. Other accounts carry the change since the previous
     date. Prosaic rolls each year's profit into retained earnings itself, so the retained earnings line leaves
     out last year's profit and keeps only other entries, such as dividends posted straight to it.
+    When conversion falls mid-year, pass the day-before-C Trial Balance as cutoff so the last movement
+    brings balances to the conversion cutoff.
     """
-    periods = sorted(trial.get("periods") or [], key=lambda period: period["asAt"])
+    periods = list(trial.get("periods") or [])
+    cutoff = getattr(args, "cutoff_trial", None)
+    if cutoff is not None:
+        if not cutoff.get("rows"):
+            raise ValueError("Cutoff Trial Balance has no rows")
+        periods.append({
+            "asAt": cutoff["asAt"], "rows": cutoff["rows"],
+            "totals": cutoff.get("totals"), "isBalanced": cutoff.get("isBalanced", True),
+        })
+    periods = sorted(periods, key=lambda period: period["asAt"])
     if len(periods) < 2:
         raise ValueError("Supply a Trial Balance exported with comparison columns, one per earlier year end")
     unbalanced = [period["asAt"] for period in periods if not period.get("isBalanced", True)]
     if unbalanced:
         raise ValueError(f"Trial Balance does not balance at {', '.join(unbalanced)}")
     dates = [datetime.fromisoformat(period["asAt"]).date() for period in periods]
-    for earlier, later in zip(dates, dates[1:]):
+    for index, (earlier, later) in enumerate(zip(dates, dates[1:])):
         if financial_year_start(earlier + timedelta(days=1), args.fy_start_month) != earlier + timedelta(days=1):
             raise ValueError(f"{earlier} is not a financial year end. Export a Trial Balance at the last year end "
                              "and use separate exports for the comparatives")
-        if financial_year_start(later, args.fy_start_month) != earlier + timedelta(days=1):
-            raise ValueError(f"{earlier} and {later} are not one financial year apart")
+        year_after = earlier + timedelta(days=1)
+        later_year_start = financial_year_start(later, args.fy_start_month)
+        later_is_year_end = financial_year_start(later + timedelta(days=1), args.fy_start_month) == later + timedelta(days=1)
+        if later_is_year_end:
+            if later_year_start != year_after:
+                raise ValueError(f"{earlier} and {later} are not one financial year apart")
+        elif index == len(dates) - 2:
+            if later <= earlier or later_year_start != year_after:
+                raise ValueError(f"{later} is not within the financial year after {earlier}")
+        else:
+            raise ValueError(f"{later} is not a financial year end. Export a Trial Balance at the last year end "
+                             "and use separate exports for the comparatives")
 
     retained = retained_earnings_target(periods, mapping, args.retained_earnings)
     snapshots = [net_by_target(period, mapping) for period in periods]
@@ -1245,6 +1277,8 @@ def main():
     comparatives.add_argument("--dimension-option-id", action="append")
     comparatives.add_argument("--retained-earnings", help="Prosaic code of retained earnings, if not found by name")
     comparatives.add_argument("--fy-start-month", type=int, default=4, help="Financial year start month (default 4)")
+    comparatives.add_argument("--cutoff", type=Path,
+                              help="Day-before-C Trial Balance when conversion is mid-year, appended as the final period")
     ledger = commands["gl-check"]
     ledger.add_argument("--opening-tb", type=Path, help="Saved trial-balance JSON at the opening balance date")
     ledger.add_argument("--final-tb", type=Path, help="Saved trial-balance JSON at the day before the conversion date")
@@ -1299,6 +1333,7 @@ def main():
         elif args.command == "build-comparatives":
             if not 1 <= args.fy_start_month <= 12:
                 raise ValueError("--fy-start-month must be 1 to 12")
+            args.cutoff_trial = read_json(args.cutoff) if args.cutoff else None
             result = build_comparatives(read_json(args.file), read_json(args.mapping), args)
         elif args.command == "build-journal":
             result = build_journal(read_json(args.file), read_json(args.mapping), args)

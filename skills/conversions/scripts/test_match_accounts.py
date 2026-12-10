@@ -101,6 +101,24 @@ class MatchAccountsTest(unittest.TestCase):
         self.assertEqual([target for _, target, _, _ in earlier_lines], ["400", "400"])
         self.assertEqual([target for _, target, _, _ in later_lines], ["500", "500"])
 
+    def test_earlier_comparative_period_resolves_export_qualified_row_keys(self):
+        # Comparison-column periods reuse the export's @row keys, but match-accounts qualifies those
+        # keys with the export asAt when another Trial Balance is also matched.
+        export_as_at = "2025-03-31"
+        earlier_period = {"asAt": "2024-03-31", "rows": [
+            tb_row("", "Cheque Account", "Bank", key="@row-5"),
+            tb_row("400", "Advertising A", key="@row-10"),
+            tb_row("400", "Advertising B", key="@row-11"),
+        ]}
+        mapping = {
+            f"{export_as_at}:@row-5": "090",
+            f"{export_as_at}:@row-10": "400",
+            f"{export_as_at}:@row-11": "400",
+            "2025-09-30:@row-5": "090",
+        }
+        lines, _, _ = prepare_mapping(earlier_period, mapping)
+        self.assertEqual([target for _, target, _, _ in lines], ["090", "400", "400"])
+
 
 class ChartAccountsTest(unittest.TestCase):
     def test_rejects_partial_page_set(self):
