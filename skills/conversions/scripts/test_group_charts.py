@@ -3,12 +3,11 @@ import csv
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).with_name("group_charts.py")
+SCRIPT = Path(__file__).with_name("group-charts-cli.ts")
 DEFAULT_ROWS = {
     "260": "Other Revenue", "270": "Interest Income", "310": "Cost of Goods Sold", "400": "Advertising",
     "404": "Bank Fees", "408": "Cleaning", "412": "Consulting and Accounting", "416": "Depreciation",
@@ -42,7 +41,7 @@ class GroupChartsTest(unittest.TestCase):
         self.sequence += 1
         output = self.folder / f"analysis-{self.sequence}.json"
         maps = self.folder / f"maps-{self.sequence}"
-        args = [sys.executable, "-I", str(SCRIPT), str(self.charts), "--out", str(output), "--maps-dir", str(maps)]
+        args = ["node", str(SCRIPT), str(self.charts), "--out", str(output), "--maps-dir", str(maps)]
         if decisions is not None:
             path = self.folder / "decisions.json"
             path.write_text(json.dumps(decisions), encoding="utf-8")

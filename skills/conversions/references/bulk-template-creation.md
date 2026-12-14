@@ -162,13 +162,13 @@ When you run [entity conversion](convert-entity.md), reuse the saved template an
 
 See [Review, approve, save and verify](review-and-save.md) for the commands that build, merge, send, and compare reviewed rows.
 
-`scripts/rows_to_payloads.py` (Python 3, standard library) turns the reviewed rows into one account array per template and a map of Xero codes to saved codes. Run it as `python3 -I scripts/rows_to_payloads.py rows.json payloads/ --country NZ` with the verified country. In the final input, a row may include `systemRole` and `description` after `reviewNote`. Use `null` for the role when supplying only a description. Use a new output folder for each review run.
+`node scripts/chart-review-cli.ts payloads` turns the reviewed rows into one account array per template and a map of Xero codes to saved codes. Run it as `node scripts/chart-review-cli.ts payloads rows.json payloads/ --country NZ` with the verified country. In the final input, a row may include `systemRole` and `description` after `reviewNote`. Use `null` for the role when supplying only a description. Use a new output folder for each review run.
 
-`scripts/group_charts.py` needs Python 3 and the standard library. It reads files only.
+`scripts/group-charts-cli.ts` uses the Node setup in [the scripts guide](scripts.md). It reads the exports locally.
 
 ```sh
-python3 -I scripts/group_charts.py CHARTS_FOLDER --out analysis.json --clients clients.csv
-python3 -I scripts/group_charts.py CHARTS_FOLDER --out final.json --clients clients.csv --decisions decisions.json --maps-dir maps
+node scripts/group-charts-cli.ts CHARTS_FOLDER --out analysis.json --clients clients.csv
+node scripts/group-charts-cli.ts CHARTS_FOLDER --out final.json --clients clients.csv --decisions decisions.json --maps-dir maps
 ```
 
 Use a new `--out` path for each run. It prints counts only. `--clients` is optional: a CSV with `entity`, `legal_form`, `industry` and `gst_registered` columns, any of which may be absent. Use the same entity names as the chart folders or files. The script trims and normalises Unicode names. Options: `--family-threshold` (default 0.45, the code and name overlap that joins two charts), `--min-family` (3), `--block-min` (20 accounts), `--repeat-min` (3 entities).

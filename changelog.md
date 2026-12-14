@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.14.0
+
+- **Conversions** uses TypeScript to group firm charts and produce verified code maps. All commands in the published skill now run on Node.
+
+## v1.13.0
+
+- **Conversions** uses TypeScript to prepare chart reviews, lock approvals to the exact reviewed rows, and verify saved templates.
+
+## v1.12.0
+
+- **Conversions** uses TypeScript to plan batch conversions and produce the private chart assignment review page.
+
+## v1.11.0
+
+- **Conversions** uses TypeScript for chart, fixed-asset and general ledger exports, account matching, and code map checks.
+
 ## v1.10.0
 
 - **Conversions** uses TypeScript to read Xero trial balances, build opening and comparative journals, and compare posted balances. Prosaic AI can call the same accounting functions directly.

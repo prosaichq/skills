@@ -5,10 +5,11 @@ No server, production data or hosted artifact is needed.
 """
 import json
 import os
+import subprocess
+import tempfile
 from pathlib import Path
 
-from build_rows import merge_review
-
+SCRIPTS = Path(__file__).resolve().parent
 ASSETS = Path(__file__).resolve().parent.parent / "assets" / "review-page"
 TABS = [
     {"s": "t1", "n": "Test firm – Company", "country": "NZ", "workspaceId": "test-workspace"},
@@ -41,6 +42,22 @@ window.claude = {use: async () => ({
   })
 })};
 """
+
+
+def merge_review(rows, tabs, edits, approval):
+    """Verify the saved browser approval with the published TypeScript command."""
+    with tempfile.TemporaryDirectory() as folder:
+        directory = Path(folder)
+        for name, data in {"rows": rows, "tabs": tabs, "edits": edits, "approval": approval}.items():
+            (directory / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+        result = subprocess.run(
+            ["node", str(SCRIPTS / "chart-review-cli.ts"), "merge", folder,
+             str(directory / "edits.json"), str(directory / "approval.json"), str(directory / "merged.json")],
+            capture_output=True, text=True,
+        )
+        if result.returncode:
+            raise ValueError(result.stderr)
+        return json.loads((directory / "merged.json").read_text(encoding="utf-8"))
 
 
 def route_assets(route, data=None):

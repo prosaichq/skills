@@ -9,13 +9,13 @@ Work in a fresh private folder. Use the review page for every proposal. If the h
 3. Generate one request file per complete template. Call "propose_chart_template" with each file's arguments and the verified country. Pass the JSON directly when the host supports it. Save each response as "proposals/t1.json", "proposals/t2.json" and so on. Hosts can give a large response as a file. For an inline response, write it privately to a file. The tool checks for duplicate codes and roles within each template. Keep the chart whole. If a request is too large for the connector, use the approved app workflow or stop at a proposal.
 
    ~~~sh
-   python3 -B scripts/build_rows.py requests analysis.json requests --country NZ
+   node scripts/chart-review-cli.ts requests analysis.json requests --country NZ
    ~~~
 
 4. Copy the review-page folder to "review" and generate its live data. Correct known source data in "decisions.json" and rerun grouping before requesting proposals. Put reviewed reporting, tax, role, or description overrides in "placement", keyed by analysis template name and source code. Use "list_report_categories" to resolve reporting exceptions. Choose an assignable group and a category eligible in that group, or use null where the group and account function permit it. The proposal uses exact approved Xero report-code mappings and limited type fallbacks. Names identify some system roles. Review missing categories, type conflicts, ambiguous roles, and unknown tax. Use the suggested replacement codes when suitable and keep original codes in the handover.
 
    ~~~sh
-   python3 -B scripts/build_rows.py review analysis.json decisions.json review \
+   node scripts/chart-review-cli.ts review analysis.json decisions.json review \
      --country NZ --proposals proposals --taxonomy taxonomy-live.json --workspace-id VERIFIED_ID
    ~~~
 
@@ -30,8 +30,8 @@ Publish "review" as a private Artifact with the "db" capability. Each template h
 Retrieve the artifact's "edits" collection and "meta/approval" document using "ArtifactData". Save the document values from "edits" as a JSON array, and write the approval document value as a JSON object. Run the merge against the exact folder published for approval. If the script reports approval does not match, reload both documents. Ask for approval again only if the rows, names, or destination changed, or if unresolved validation prevents saving. In that case show the changed rows and update any affected request sizes.
 
 ~~~sh
-python3 -B scripts/build_rows.py merge review edits.json approval.json approved-rows.json
-python3 -I scripts/rows_to_payloads.py approved-rows.json payloads \
+node scripts/chart-review-cli.ts merge review edits.json approval.json approved-rows.json
+node scripts/chart-review-cli.ts payloads approved-rows.json payloads \
   --country NZ --review-dir review --workspace-id VERIFIED_ID
 ~~~
 
@@ -44,15 +44,15 @@ For a written approval when the page is unavailable, use the exact rows the acco
 3. Call "get_chart_template" with the saved "chartId" and "editable: true". Save the response and compare it against "tN.create.json". If "editable" is null, fetch every regular page with "includeLookups: false" and the fields "templateUpdatedAt", "code", "name", "taxCodeValue", "reportGroupKey", "reportCategoryKey", "mappedCode", "systemRole", and "description". Pass the page files in order. Read-back reports missing, extra and changed rows. A nonzero exit means the chart is still unverified.
 
    ~~~sh
-   python3 -I scripts/compare_saved.py saved-t1.json payloads/t1.create.json
+   node scripts/chart-review-cli.ts compare saved-t1.json payloads/t1.create.json
    ~~~
 
 4. Report sent and saved counts and verification results per template. Give the editor link "https://app.prosaic.works/charts/{chartId}". Save each verified ID in "verified.json" as "t1", "t2", and so on. Include IDs of verified reused charts. Generate the final decisions file and then the per-entity code maps.
 
    ~~~sh
-   python3 -B scripts/build_rows.py handover analysis.json decisions.json approved-rows.json \
+   node scripts/chart-review-cli.ts handover analysis.json decisions.json approved-rows.json \
      verified.json review/taxonomy.json handover-decisions.json
-   python3 -I scripts/group_charts.py CHARTS --clients clients.csv \
+   node scripts/group-charts-cli.ts CHARTS --clients clients.csv \
      --decisions handover-decisions.json --out handover-analysis.json --maps-dir maps
    ~~~
 
