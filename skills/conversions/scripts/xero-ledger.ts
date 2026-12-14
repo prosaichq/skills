@@ -7,6 +7,11 @@ import {
 import type { ChartExport } from './xero-chart.ts';
 
 const ZERO = new Decimal(0);
+const LEDGER_WORKBOOK_LIMITS = {
+  maxBytes: 25 * 1024 * 1024,
+  maxExpandedBytes: 128 * 1024 * 1024,
+  maxRows: 100_000,
+};
 const PROFIT_AND_LOSS = new Set([
   'sales', 'revenue', 'other income', 'direct costs', 'cost of sales',
   'expense', 'expenses', 'overhead', 'depreciation', 'bank revaluations',
@@ -32,7 +37,7 @@ export async function readLedger(bytes: Uint8Array, format: 'xlsx' | 'csv'): Pro
   if (format === 'csv') {
     rows = parse(Buffer.from(bytes), { bom: true, relax_column_count: true });
   } else {
-    const [sheet] = (await workbookFromBytes(bytes)).worksheets;
+    const [sheet] = (await workbookFromBytes(bytes, LEDGER_WORKBOOK_LIMITS)).worksheets;
     rows = Array.from({ length: sheet.rowCount }, (_, index) => {
       const row = sheet.getRow(index + 1);
       return Array.from({ length: row.cellCount }, (_, index) => cellValue(row.getCell(index + 1)));
