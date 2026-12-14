@@ -89,6 +89,29 @@ def account_code(cell, row_number):
     raise ValueError(f"Row {row_number}: export account codes as text")
 
 
+def comparative_columns(headers, used):
+    """Find Xero's comparison columns: one signed column per earlier date, headed by that date."""
+    found = []
+    for index, header in enumerate(headers):
+        if index in used or not text(header):
+            continue
+        try:
+            found.append((index, day(header)))
+        except ValueError:
+            continue
+    return found
+
+
+def summarise_trial(rows, as_at):
+    total = totals(rows)
+    profit_rows = [row for row in rows if row["type"].casefold() in PROFIT_AND_LOSS]
+    profit = sum((Decimal(r["credit"]) - Decimal(r["debit"]) for r in profit_rows), ZERO)
+    return {
+        "asAt": as_at.isoformat(), "rows": rows, "totals": total, "isBalanced": total["debit"] == total["credit"],
+        "hasProfitAndLoss": bool(profit_rows), "yearToDateResult": format(profit, "f"),
+    }
+
+
 def trial_balance(path, credit_positive):
     from openpyxl import load_workbook
 
@@ -102,7 +125,8 @@ def trial_balance(path, credit_positive):
         lines = iter(sheets[0].iter_rows())
         as_at = None
         for row_number, cells in enumerate(lines, 1):
-            headers = [label(cell.value) for cell in cells]
+            raw_headers = [cell.value for cell in cells]
+            headers = [label(value) for value in raw_headers]
             for cell in cells:
                 if re.match(r"^as\s+(?:at|of)\b", text(cell.value), re.I):
                     as_at = day(cell.value)
@@ -129,10 +153,17 @@ def trial_balance(path, credit_positive):
             False,
         )
         data_columns = {code_column, name_column, type_column}
+        used = data_columns | {i for i in (debit_column, credit_column, balance_column) if i is not None}
+        comparatives = comparative_columns(raw_headers, used)
+        if len({when for _, when in comparatives}) != len(comparatives):
+            raise ValueError("Comparison columns repeat a date")
+        if any(when >= as_at for _, when in comparatives):
+            raise ValueError("Comparison columns must be dated before the As at date")
+        data_columns.update(index for index, _ in comparatives)
         if debit_column is not None and credit_column is not None and balance_column is None:
             layout = "split"
             data_columns.update((debit_column, credit_column))
-            if credit_positive:
+            if credit_positive and not comparatives:
                 raise ValueError("--credit-positive applies only to a signed column")
         elif balance_column is not None and debit_column is None and credit_column is None:
             layout = "signed"
@@ -141,7 +172,7 @@ def trial_balance(path, credit_positive):
             raise ValueError("Use a single period with debit/credit columns or one signed balance column")
         allowed_notes = {"", "fx", "note", "notes", "currency"}
         if any(header not in allowed_notes for i, header in enumerate(headers) if i not in data_columns):
-            raise ValueError("Extra columns detected. Export one Trial Balance period without comparisons")
+            raise ValueError("Extra columns detected. Export the Trial Balance with only dated comparison columns")
 
         rows, fx_rates, currency = [], [], None
         in_footer = False
@@ -179,11 +210,16 @@ def trial_balance(path, credit_positive):
             else:
                 net = money(values[balance_column], context)
                 debit, credit = side_amounts(-net if credit_positive else net)
+            earlier = {}
+            for index, when in comparatives:
+                net = money(values[index], f"{context}, {when.isoformat()}")
+                earlier[when] = side_amounts(-net if credit_positive else net)
             rows.append({
                 "row": row_number, "code": code, "name": name, "type": account_type,
                 "debit": format(debit, "f"), "credit": format(credit, "f"),
                 "isBank": account_type.casefold() == "bank",
                 "isFx": any("[FX]" in text(value).upper() for value in values),
+                "earlier": earlier,
             })
     finally:
         workbook.close()
@@ -202,19 +238,30 @@ def trial_balance(path, credit_positive):
                 key = "@" + key
             row["key"] = key
             reserved.add(key)
-    total = totals(rows)
-    profit_rows = [row for row in rows if row["type"].casefold() in PROFIT_AND_LOSS]
-    profit = sum((Decimal(r["credit"]) - Decimal(r["debit"]) for r in profit_rows), ZERO)
-    return {
-        "asAt": as_at.isoformat(), "suggestedConversionDate": (as_at + timedelta(days=1)).isoformat(),
+    periods = []
+    for _, when in sorted(comparatives, key=lambda item: item[1]):
+        period_rows = []
+        for row in rows:
+            debit, credit = row["earlier"][when]
+            period_rows.append({key: row[key] for key in ("row", "key", "code", "name", "type", "isBank", "isFx")}
+                               | {"debit": format(debit, "f"), "credit": format(credit, "f")})
+        periods.append(summarise_trial(period_rows, when))
+    for row in rows:
+        del row["earlier"]
+    latest = summarise_trial(rows, as_at)
+    result = {
+        **latest, "suggestedConversionDate": (as_at + timedelta(days=1)).isoformat(),
         "layout": layout, "signedConvention": ("credit-positive" if credit_positive else "debit-positive")
-        if layout == "signed" else None,
-        "rows": rows, "totals": total, "isBalanced": total["debit"] == total["credit"],
+        if layout == "signed" or comparatives else None,
         "bankRows": [row["key"] for row in rows if row["isBank"]],
         "fxRows": [row["key"] for row in rows if row["isFx"]],
         "fxRates": fx_rates, "reportCurrency": currency,
-        "hasProfitAndLoss": bool(profit_rows), "yearToDateResult": format(profit, "f"),
     }
+    if periods:
+        result["periods"] = [
+            {key: period[key] for key in ("asAt", "rows", "totals", "isBalanced", "yearToDateResult")}
+            for period in [*periods, latest]]
+    return result
 
 
 def csv_rows(path, columns):
@@ -703,7 +750,12 @@ def mapping_target(mapping, key, as_at=""):
     """Resolve a Trial Balance row key in an approved mapping.
 
     match-accounts stores @row keys as asAt:@row when more than one Trial Balance is matched, so
-    accept that qualified form when the bare export key is absent.
+    accept that qualified form when the bare export key is absent. Comparative periods reuse the
+    export's row keys under earlier dates, so also accept a unique asAt-qualified entry for the
+    same @row key when the period date itself was not the export date used in match-accounts.
+    When several exports reuse a row number for different accounts, prefer the earliest dated
+    qualified entry on or after the period date: earlier comparative periods share the year-end
+    export's keys, not an older Trial Balance that happens to reuse the same row number.
     """
     candidates = [key]
     if as_at and key.startswith("@"):
@@ -712,6 +764,22 @@ def mapping_target(mapping, key, as_at=""):
         value = mapping.get(candidate)
         if isinstance(value, str) and value.strip():
             return value.strip()
+    if key.startswith("@"):
+        suffix = f":{key}"
+        found = [
+            (map_key, value.strip()) for map_key, value in mapping.items()
+            if isinstance(map_key, str) and map_key.endswith(suffix)
+            and isinstance(value, str) and value.strip()
+        ]
+        targets = {value for _, value in found}
+        if len(targets) == 1:
+            return next(iter(targets))
+        dated = sorted(
+            (map_key[: -len(suffix)], value) for map_key, value in found if map_key[: -len(suffix)])
+        if as_at:
+            dated = [(when, value) for when, value in dated if when >= as_at]
+        if dated:
+            return dated[0][1]
     return None
 
 
@@ -772,6 +840,130 @@ def build_journal(trial, mapping, args):
         },
         "lineCount": len(lines), "totals": {"debit": str(debit_total), "credit": str(credit_total)},
         "comparison": comparison, "combinations": combinations,
+    }
+
+
+def net_by_target(trial, mapping):
+    """Net each period's Xero rows onto their approved Prosaic accounts, debit-positive."""
+    line_rows, comparison, _ = prepare_mapping(trial, mapping)
+    nets, kinds = defaultdict(lambda: ZERO), defaultdict(set)
+    for row, target, debit, credit in line_rows:
+        nets[target] += debit - credit
+        kinds[target].add("pl" if row["type"].casefold() in PROFIT_AND_LOSS else "bs")
+    return nets, kinds, comparison
+
+
+def retained_earnings_target(periods, mapping, override):
+    if override:
+        return override
+    targets = {
+        mapping_target(mapping, row["key"], period["asAt"])
+        for period in periods for row in period["rows"]
+        if label(row["name"]) == "retainedearnings" and row["type"].casefold() == "equity"
+    }
+    if len(targets) != 1:
+        raise ValueError("Could not find one Retained Earnings account. Pass --retained-earnings with its Prosaic code")
+    return targets.pop()
+
+
+def build_comparatives(trial, mapping, args):
+    """Post the earliest balance in full, then each later year as a movement journal.
+
+    Profit and loss accounts carry the full year's amount. Other accounts carry the change since the previous
+    date. Prosaic rolls each year's profit into retained earnings itself, so the retained earnings line leaves
+    out last year's profit and keeps only other entries, such as dividends posted straight to it.
+    When conversion falls mid-year, pass the day-before-C Trial Balance as cutoff so the last movement
+    brings balances to the conversion cutoff.
+    """
+    periods = list(trial.get("periods") or [])
+    cutoff = getattr(args, "cutoff_trial", None)
+    if cutoff is not None:
+        if not cutoff.get("rows"):
+            raise ValueError("Cutoff Trial Balance has no rows")
+        periods.append({
+            "asAt": cutoff["asAt"], "rows": cutoff["rows"],
+            "totals": cutoff.get("totals"), "isBalanced": cutoff.get("isBalanced", True),
+        })
+    periods = sorted(periods, key=lambda period: period["asAt"])
+    if len(periods) < 2:
+        raise ValueError("Supply a Trial Balance exported with comparison columns, one per earlier year end")
+    unbalanced = [period["asAt"] for period in periods if not period.get("isBalanced", True)]
+    if unbalanced:
+        raise ValueError(f"Trial Balance does not balance at {', '.join(unbalanced)}")
+    dates = [datetime.fromisoformat(period["asAt"]).date() for period in periods]
+    for index, (earlier, later) in enumerate(zip(dates, dates[1:])):
+        if financial_year_start(earlier + timedelta(days=1), args.fy_start_month) != earlier + timedelta(days=1):
+            raise ValueError(f"{earlier} is not a financial year end. Export a Trial Balance at the last year end "
+                             "and use separate exports for the comparatives")
+        year_after = earlier + timedelta(days=1)
+        later_year_start = financial_year_start(later, args.fy_start_month)
+        later_is_year_end = financial_year_start(later + timedelta(days=1), args.fy_start_month) == later + timedelta(days=1)
+        if later_is_year_end:
+            if later_year_start != year_after:
+                raise ValueError(f"{earlier} and {later} are not one financial year apart")
+        elif index == len(dates) - 2:
+            if later <= earlier or later_year_start != year_after:
+                raise ValueError(f"{later} is not within the financial year after {earlier}")
+        else:
+            raise ValueError(f"{later} is not a financial year end. Export a Trial Balance at the last year end "
+                             "and use separate exports for the comparatives")
+
+    retained = retained_earnings_target(periods, mapping, args.retained_earnings)
+    snapshots = [net_by_target(period, mapping) for period in periods]
+    mixed = sorted({code for _, kinds, _ in snapshots for code, kind in kinds.items() if len(kind) > 1})
+    if mixed:
+        raise ValueError(f"Profit and loss and balance sheet rows share a Prosaic account: {', '.join(mixed)}")
+    profit_and_loss = {code for _, kinds, _ in snapshots for code, kind in kinds.items() if kind == {"pl"}}
+
+    def line(code, amount, description):
+        debit, credit = side_amounts(amount)
+        built = {"entityAccountCode": code, "taxRateId": args.tax_rate_id, "debit": debit, "credit": credit,
+                 "description": description[:200]}
+        if args.dimension_option_id:
+            built["dimensionOptionIds"] = args.dimension_option_id
+        return built
+
+    journals, summary = [], []
+    first = periods[0]["asAt"]
+    for index, (period, (nets, _, _)) in enumerate(zip(periods, snapshots)):
+        as_at = period["asAt"]
+        if index == 0:
+            amounts = dict(nets)
+            narration = f"Xero opening balances as at {as_at}"
+        else:
+            previous = snapshots[index - 1][0]
+            last_profit = -sum((previous[code] for code in profit_and_loss), ZERO)
+            amounts = {}
+            for code in set(nets) | set(previous):
+                if code in profit_and_loss:
+                    amounts[code] = nets[code]
+                else:
+                    amounts[code] = nets[code] - previous[code] + (last_profit if code == retained else ZERO)
+            narration = f"Xero movement for the year to {as_at}"
+        kind = "opening" if index == 0 else "movement"
+        lines = [line(code, amount, f"Xero {kind} {code} to {as_at}")
+                 for code, amount in sorted(amounts.items()) if amount]
+        debit = sum((item["debit"] for item in lines), ZERO)
+        credit = sum((item["credit"] for item in lines), ZERO)
+        if debit != credit:
+            raise ValueError(f"Journal at {as_at} does not balance: debit {debit}, credit {credit}")
+        if lines:
+            journals.append({"narration": narration, "date": as_at, "taxMode": "NO_TAX", "lines": lines})
+        summary.append({"asAt": as_at, "kind": kind, "lineCount": len(lines),
+                        "totals": {"debit": str(debit), "credit": str(credit)}})
+    line_count = sum(len(journal["lines"]) for journal in journals)
+    if len(journals) > 100 or line_count > 1000:
+        raise ValueError("More than 100 journals or 1,000 lines. Split the set by year")
+    return {
+        "createJournals": {
+            "entityId": args.entity_id, "autoPost": True,
+            "idempotencyKey": f"xero-comparatives-{args.entity_id}-{first}-{periods[-1]['asAt']}",
+            "journals": journals,
+            "fields": ["id", "status", "date", "lineCount", "totalDebits", "totalCredits"],
+        },
+        "journals": summary, "lineCount": line_count, "retainedEarnings": retained,
+        "comparisons": [{"asAt": period["asAt"], "comparison": comparison}
+                        for period, (_, _, comparison) in zip(periods, snapshots)],
     }
 
 
@@ -1058,7 +1250,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     commands = {}
     for name in ("trial-balance", "register", "chart", "check-chart-template", "match-accounts", "build-journal",
-                 "compare", "gl-check", "categories", "code-map"):
+                 "build-comparatives", "compare", "gl-check", "categories", "code-map"):
         command = sub.add_parser(name)
         command.add_argument("file", type=Path)
         command.add_argument("--out", type=Path, help="New output file; print a summary only")
@@ -1088,6 +1280,15 @@ def main():
     journal.add_argument("--tax-rate-id", required=True)
     journal.add_argument("--dimension-option-id", action="append")
     journal.add_argument("--narration")
+    comparatives = commands["build-comparatives"]
+    comparatives.add_argument("mapping", type=Path)
+    comparatives.add_argument("--entity-id", required=True)
+    comparatives.add_argument("--tax-rate-id", required=True)
+    comparatives.add_argument("--dimension-option-id", action="append")
+    comparatives.add_argument("--retained-earnings", help="Prosaic code of retained earnings, if not found by name")
+    comparatives.add_argument("--fy-start-month", type=int, default=4, help="Financial year start month (default 4)")
+    comparatives.add_argument("--cutoff", type=Path,
+                              help="Day-before-C Trial Balance when conversion is mid-year, appended as the final period")
     ledger = commands["gl-check"]
     ledger.add_argument("--opening-tb", type=Path, help="Saved trial-balance JSON at the opening balance date")
     ledger.add_argument("--final-tb", type=Path, help="Saved trial-balance JSON at the day before the conversion date")
@@ -1139,6 +1340,11 @@ def main():
                 args.conversion_date, args.fy_start_month)
         elif args.command == "categories":
             result = report_categories(read_json(args.file), args.group, args.find)
+        elif args.command == "build-comparatives":
+            if not 1 <= args.fy_start_month <= 12:
+                raise ValueError("--fy-start-month must be 1 to 12")
+            args.cutoff_trial = read_json(args.cutoff) if args.cutoff else None
+            result = build_comparatives(read_json(args.file), read_json(args.mapping), args)
         elif args.command == "build-journal":
             result = build_journal(read_json(args.file), read_json(args.mapping), args)
         else:

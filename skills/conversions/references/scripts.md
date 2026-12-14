@@ -12,11 +12,11 @@ python3 -I scripts/read_xero_exports.py register "Fixed assets.csv" --balance-da
 
 | Command | Use this output |
 | --- | --- |
-| `trial-balance` | `asAt`, suggested next-day conversion date, `layout`, `rows` with code, name, type, source row key and debit/credit strings, `totals`, `isBalanced`, `bankRows`, `fxRows`, `fxRates`, currency when present, and year-to-date profit (loss if negative). Amounts are calculated from rows. |
+| `trial-balance` | `asAt`, suggested next-day conversion date, `layout`, `rows` with code, name, type, source row key and debit/credit strings, `totals`, `isBalanced`, `bankRows`, `fxRows`, `fxRates`, currency when present, and year-to-date profit (loss if negative). Amounts are calculated from rows. With comparison columns it adds `periods`: each date's rows, totals, `isBalanced` and result, oldest first, ending with the **As at** date. Comparison columns are signed, debit positive. |
 | `chart` | For a firm's template export only, never a client's chart. `hasReportCodeColumn`, `accounts` for the proposal, counts by type and row numbers for blank or unsupported codes, duplicates, bank rows and blank report codes. |
 | `register` | Registered `rows` through the cutoff, `excluded` with reasons, `warnings`, distinct `assetTypes` and totals for cost, accumulated depreciation and opening value. Use the day before **C** for the cutoff, including history conversions. |
 
-Each workbook should contain a single report period. A signed Xero balance is read as debit-positive. Use `--credit-positive` only if the export uses that convention. If the column layout or sign convention is unclear, ask for a standard Xero export or confirmation before proposing a journal. Codes stay as text, including leading zeros. Dates are returned as ISO calendar dates. Compare the source rows and dates for any exception. Use only explicit FX row markers. Marked rows are already in the report currency, so post the amounts shown. Check that the export's `reportCurrency` matches the entity's `currency`, and ask the accountant only if they differ or the export does not state one.
+Each workbook should contain one Trial Balance. The only extra columns allowed are Xero's dated comparison columns. A signed Xero balance is read as debit-positive. Use `--credit-positive` only if the export uses that convention. If the column layout or sign convention is unclear, ask for a standard Xero export or confirmation before proposing a journal. Codes stay as text, including leading zeros. Dates are returned as ISO calendar dates. Compare the source rows and dates for any exception. Use only explicit FX row markers. Marked rows are already in the report currency, so post the amounts shown. Check that the export's `reportCurrency` matches the entity's `currency`, and ask the accountant only if they differ or the export does not state one.
 
 ## Match the accounts with balances
 
@@ -78,6 +78,28 @@ python3 -I scripts/read_xero_exports.py build-journal trial.json mapping.json \
 Add `--dimension-option-id ID` for each required option that applies to every line. Add `--narration` if the accountant approved different wording. The output's `journal` is the `create_journal` input with numeric amounts, date, `autoPost: true`, No GST tax mode, and compact receipt fields. Omit `fields` if the available connector has the older schema. Check `lineCount` and `totals` against the approved table. The command fails if a row lacks a mapping, the journal is unbalanced, or there are no lines to post. Zero lines stay out of the journal.
 
 `comparison` is the input fragment for `compare_trial_balance`. It contains decimal-string source amounts and an explicit mapping to Prosaic codes. For approved combinations it nets those source rows to one comparison row per target and records the original keys in `combinations`. The posted journal keeps the individual source lines.
+
+## Build the comparative journals
+
+Use this instead of `build-journal` when the Trial Balance has comparison columns. It uses the same approved mapping.
+
+```sh
+python3 -I scripts/read_xero_exports.py build-comparatives trial.json mapping.json \
+  --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out comparatives.json
+python3 -I scripts/read_xero_exports.py build-comparatives year-end.json mapping.json \
+  --cutoff cutoff.json --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out comparatives.json
+```
+
+It posts the earliest date in full, then one movement journal for each later date. Profit and loss accounts carry the full year (or year-to-date at a mid-year cutoff). Other accounts carry the change since the previous date. Retained earnings leaves out the previous year's profit, because Prosaic rolls that in at the year end, so it only carries other entries. Lines are netted per Prosaic account. When conversion falls mid-year, pass the day-before-**C** Trial Balance as `--cutoff` so the last movement reaches the conversion cutoff.
+
+| Output | Use |
+| --- | --- |
+| `createJournals` | The `create_journals` input: every journal, `autoPost: true`, No GST, compact receipt fields and an `idempotencyKey` to reuse on a retry. |
+| `journals` | Each date with `kind` (opening or movement), `lineCount` and debit and credit totals, for the approval table. |
+| `retainedEarnings` | The Prosaic code treated as retained earnings. |
+| `comparisons` | One `compare_trial_balance` fragment per date, for the tie-out at each balance date. |
+
+Every date except the last must be a financial year end, and consecutive year ends must be one financial year apart. The last date may be a mid-year cutoff within the financial year after the previous year end (`--cutoff`). Use `--fy-start-month` for a year that does not start in April. The command finds retained earnings by its Xero name. Pass `--retained-earnings CODE` when the client calls it something else. It fails on an unbalanced year, a mapping gap, or a Prosaic account that takes both profit and loss and balance sheet rows.
 
 ## Check an approved mapping against Prosaic
 

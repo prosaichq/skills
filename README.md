@@ -4,9 +4,9 @@ Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountant
 
 ## List of skills
 
-- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/conversions-v1.8.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/conversions-chatgpt-v1.8.0.zip)
-- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/fast-demo-v1.8.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/fast-demo-chatgpt-v1.8.0.zip) · [Read it](skills/fast-demo/SKILL.md)
-- **Bulk load** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/bulk-load-v1.8.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.8.0/bulk-load-chatgpt-v1.8.0.zip) · [Read it](skills/bulk-load/SKILL.md)
+- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.9.0/conversions-v1.9.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.9.0/conversions-chatgpt-v1.9.0.zip)
+- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.9.0/fast-demo-v1.9.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.9.0/fast-demo-chatgpt-v1.9.0.zip) · [Read it](skills/fast-demo/SKILL.md)
+- **Bulk load** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.9.0/bulk-load-v1.9.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.9.0/bulk-load-chatgpt-v1.9.0.zip) · [Read it](skills/bulk-load/SKILL.md)
 
 ## When to use Bulk load
 
