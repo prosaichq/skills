@@ -297,7 +297,7 @@ function indexedAccounts(saved: TemplateAccount[], field: 'code' | 'mappedCode')
   return index;
 }
 
-function savedPlacement(account: TemplateAccount) {
+export function savedPlacement(account: TemplateAccount) {
   return 'reportGroupKey' in account
     ? { groupKey: account.reportGroupKey ?? null, categoryKey: account.reportCategoryKey ?? null }
     : { groupKey: account.reportGroup?.key ?? null, categoryKey: account.reportCategory?.key ?? null };

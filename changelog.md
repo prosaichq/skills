@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.12.0
+
+- **Conversions** uses TypeScript to plan batch conversions and produce the private chart assignment review page.
+
 ## v1.11.0
 
 - **Conversions** uses TypeScript for chart, fixed-asset and general ledger exports, account matching, and code map checks.

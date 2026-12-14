@@ -38,7 +38,7 @@ Write a manifest in the private working directory. Paths are relative to it. Eac
 `preferredTemplateId` and `codeMap` are optional. Use the existing code map for its entity only. The planner checks it against the chart and verified saved rows. A wrong entity, stale target, new source account, or absent target template brings the map back to review. When there are no saved templates, use an empty list. If the connector is unavailable, offer file intake and a provisional grouping plan. Wait for a verified workspace and saved chart rows before proposing a confirmed assignment.
 
 ```sh
-python3 -B scripts/plan_batch.py WORK_DIR/batch.json WORK_DIR/review
+node scripts/plan-batch-cli.ts WORK_DIR/batch.json WORK_DIR/review
 ```
 
 Use a new output directory on each run. `index.html` gives the accountant the candidate charts, accounts with balances still to review, type clashes, roles, and report and tax differences. The planner compares name evidence and reviewed pairs first. A number alone never links accounts. Treat suggestions and partial coverage as review evidence. Inspect live exceptions, ties and the relevant owner-account and industry evidence before recommending a template.
