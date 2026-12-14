@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js';
 import ExcelJS from 'exceljs';
+import { fromBufferPromise } from 'yauzl';
 
 const ZERO = new Decimal(0);
 const PROFIT_AND_LOSS = new Set([
@@ -167,9 +168,53 @@ function accountCode(cell: ExcelJS.Cell, row: number): string {
   throw new Error(`Row ${row}: export account codes as text`);
 }
 
+const MAX_WORKBOOK_BYTES = 5 * 1024 * 1024;
+const MAX_EXPANDED_WORKBOOK_BYTES = 24 * 1024 * 1024;
+const MAX_WORKBOOK_ENTRIES = 128;
+const MAX_WORKSHEET_ROWS = 25_000;
+const MAX_WORKSHEET_COLUMNS = 128;
+
+async function validateWorkbookArchive(buffer: Buffer): Promise<void> {
+  const zip = await fromBufferPromise(buffer, { strictFileNames: true });
+  try {
+    if (zip.entryCount > MAX_WORKBOOK_ENTRIES) throw new Error('Workbook has too many ZIP entries');
+    let total = 0;
+    const seen = new Set<string>();
+    for await (const entry of zip.eachEntry()) {
+      if (seen.has(entry.fileName)) throw new Error('Workbook has duplicate ZIP entries');
+      seen.add(entry.fileName);
+      total += entry.uncompressedSize;
+      if (total > MAX_EXPANDED_WORKBOOK_BYTES) throw new Error('Workbook exceeds the expanded size limit');
+      // Drain each entry. The ZIP reader checks actual versus declared sizes
+      // and stops if the decompression output exceeds the declared size.
+      const stream = await zip.openReadStreamPromise(entry);
+      for await (const _chunk of stream) {
+        // Discard the validated bytes.
+      }
+    }
+  } finally {
+    zip.close();
+  }
+}
+
 async function workbookFromBytes(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
+  if (bytes.byteLength > MAX_WORKBOOK_BYTES) throw new Error('Workbook exceeds the 5 MB file size limit');
+  const buffer = Buffer.from(bytes);
+  await validateWorkbookArchive(buffer);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(Buffer.from(bytes) as unknown as ExcelJS.Buffer);
+  const options = {
+    ignoreNodes: [
+      'mergeCells', 'hyperlinks', 'drawing', 'conditionalFormatting', 'dataValidations', 'tableParts',
+    ],
+    maxRows: MAX_WORKSHEET_ROWS,
+    maxCols: MAX_WORKSHEET_COLUMNS,
+  };
+  await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer, options);
+  if (workbook.worksheets.some((sheet) =>
+    sheet.rowCount > MAX_WORKSHEET_ROWS || sheet.columnCount > MAX_WORKSHEET_COLUMNS,
+  )) {
+    throw new Error('Workbook has too many rows or columns');
+  }
   return workbook;
 }
 

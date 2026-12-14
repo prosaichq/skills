@@ -78,3 +78,21 @@ test('builds comparative movements without posting the profit rollover twice', a
   ]);
   assert.deepEqual(result.comparisons.map(({ asAt }) => asAt), ['2025-03-31', '2026-03-31']);
 });
+
+test('bounds the size of uploaded workbooks before reading their contents', async () => {
+  await assert.rejects(parseTrialBalance(new Uint8Array(5 * 1024 * 1024 + 1)), /5 MB file size limit/);
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Trial Balance');
+  const content = '0'.repeat(32_000);
+  for (let index = 0; index < 850; index++) sheet.addRow([`${index}${content}`]);
+  const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+  assert.ok(bytes.length < 5 * 1024 * 1024);
+  await assert.rejects(parseTrialBalance(bytes), /expanded size limit/);
+});
+
+test('rejects a sheet with a sparse used range beyond the row limit', async () => {
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet('Trial Balance').getCell('A25001').value = 'Example';
+  const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+  await assert.rejects(parseTrialBalance(bytes), /too many rows or columns/);
+});
