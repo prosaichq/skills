@@ -150,7 +150,7 @@ function summariseTrial(rows: TrialBalanceRow[], asAt: string): TrialSummary & {
   };
 }
 
-function cellValue(cell: ExcelJS.Cell): unknown {
+export function cellValue(cell: ExcelJS.Cell): unknown {
   const value = cell.value;
   if (value && typeof value === 'object' && 'result' in value) return value.result;
   if (value && typeof value === 'object' && 'richText' in value) return value.richText.map(({ text: part }) => part).join('');
@@ -197,7 +197,7 @@ async function validateWorkbookArchive(buffer: Buffer): Promise<void> {
   }
 }
 
-async function workbookFromBytes(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
+export async function workbookFromBytes(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
   if (bytes.byteLength > MAX_WORKBOOK_BYTES) throw new Error('Workbook exceeds the 5 MB file size limit');
   const buffer = Buffer.from(bytes);
   await validateWorkbookArchive(buffer);

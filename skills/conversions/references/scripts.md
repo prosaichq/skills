@@ -1,13 +1,13 @@
 # Read the Xero exports with code
 
-Run from the skill folder. The TypeScript balance commands require Node 22.18 or newer. Run `corepack yarn install --immutable` once to install their pinned dependencies. The chart, asset, and ledger commands below still use Python 3. Their XLSX reader uses `openpyxl` in the same Python environment. Use a private working directory for generated files. `--out` writes a new file and prints counts and totals only. Use a fresh output path when rerunning.
+Run from the skill folder. The TypeScript export commands require Node 22.18 or newer. Run `corepack yarn install --immutable` once to install their pinned dependencies. Use a private working directory for generated files. `--out` writes a new file and prints counts and totals only. Use a fresh output path when rerunning.
 
 ## Read the source files
 
 ```sh
-node scripts/xero-balances-cli.ts trial-balance "Trial Balance.xlsx" --out trial.json
-python3 -I scripts/read_xero_exports.py chart "Firm template.csv" --out chart.json
-python3 -I scripts/read_xero_exports.py register "Fixed assets.csv" --balance-date 2026-03-31 --out register.json
+node scripts/xero-exports-cli.ts trial-balance "Trial Balance.xlsx" --out trial.json
+node scripts/xero-exports-cli.ts chart "Firm template.csv" --out chart.json
+node scripts/xero-exports-cli.ts register "Fixed assets.csv" --balance-date 2026-03-31 --out register.json
 ```
 
 | Command | Use this output |
@@ -23,9 +23,9 @@ Each workbook should contain one Trial Balance. The only extra columns allowed a
 Run this before Approval 1 to check the firm's standard chart for this client, and again after the entity exists to build the opening-balance mapping. It reads only the accounts in the Trial Balance and, when history is in scope, the General Ledger. Unused client accounts are not in those exports, so they drop out.
 
 ```sh
-python3 -I scripts/read_xero_exports.py match-accounts trial.json \
+node scripts/xero-exports-cli.ts match-accounts trial.json \
   --template-pages template-page-1.json template-page-2.json --out match.json
-python3 -I scripts/read_xero_exports.py match-accounts trial.json --trial final-trial.json \
+node scripts/xero-exports-cli.ts match-accounts trial.json --trial final-trial.json \
   --ledger "General Ledger Detail.xlsx" --chart-accounts chart-accounts.json --out match.json
 ```
 
@@ -51,7 +51,7 @@ Batch planning uses this check, which compares a full chart export with a saved 
 3. If available, save `list_xero_report_mappings` as `report-mappings.json`. When the tool accepts `codes`, send the distinct nonblank report codes from the export in upper case. This comparison can flag a raw report-code difference even if the proposal could not use that placement. Omit `--report-mappings` if the lookup is unavailable. Use the saved proposal and template JSON payloads directly, including the `data` wrapper when present.
 
 ```sh
-python3 -I scripts/read_xero_exports.py check-chart-template \
+node scripts/xero-exports-cli.ts check-chart-template \
   chart.json proposal.json template-page-1.json template-page-2.json \
   --report-mappings report-mappings.json --out template-check.json
 ```
@@ -71,7 +71,7 @@ Create a private JSON object keyed by each trial balance row's `key`. It usually
 ```
 
 ```sh
-node scripts/xero-balances-cli.ts build-journal trial.json mapping.json \
+node scripts/xero-exports-cli.ts build-journal trial.json mapping.json \
   --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out opening.json
 ```
 
@@ -84,9 +84,9 @@ Add `--dimension-option-id ID` for each required option that applies to every li
 Use this instead of `build-journal` when the Trial Balance has comparison columns. It uses the same approved mapping.
 
 ```sh
-node scripts/xero-balances-cli.ts build-comparatives trial.json mapping.json \
+node scripts/xero-exports-cli.ts build-comparatives trial.json mapping.json \
   --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out comparatives.json
-node scripts/xero-balances-cli.ts build-comparatives year-end.json mapping.json \
+node scripts/xero-exports-cli.ts build-comparatives year-end.json mapping.json \
   --cutoff cutoff.json --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out comparatives.json
 ```
 
@@ -106,8 +106,8 @@ Every date except the last must be a financial year end, and consecutive year en
 Prefer the connector comparison. As a fallback save the ungrouped Prosaic trial balance JSON for the same basis and dates, including zero balances and at least `accountCode`, `debitBalance` and `creditBalance` inside `accountGroups[].accounts`.
 
 ```sh
-node scripts/xero-balances-cli.ts compare opening.json prosaic-trial-balance.json --out tie-out.json
-node scripts/xero-balances-cli.ts compare trial.json prosaic-trial-balance.json \
+node scripts/xero-exports-cli.ts compare opening.json prosaic-trial-balance.json --out tie-out.json
+node scripts/xero-exports-cli.ts compare trial.json prosaic-trial-balance.json \
   --mapping mapping.json --out tie-out-from-source.json
 ```
 
@@ -118,7 +118,7 @@ Read `differences`, `missingInProsaic`, `extraInProsaic` and side totals before 
 Run this when a code map file is attached. It covers checks 1, 3 and 4 of [the code map guide](code-map.md#checks-before-the-file-is-trusted), and seeds the opening-balance mapping.
 
 ```sh
-python3 -I scripts/read_xero_exports.py code-map "Example Entity.json" \
+node scripts/xero-exports-cli.ts code-map "Example Entity.json" \
   --entity "Example Entity" \
   --template-pages template-page-1.json template-page-2.json \
   --trial trial.json --out code-map-check.json
@@ -143,7 +143,7 @@ Check 2 (the template exists) needs `get_chart_template`. Run it separately.
 Run this before the accountant imports history. It reads the General Ledger Detail export (xlsx or csv), checks it, and rolls the opening Trial Balance forward through the ledger to the final Trial Balance. A tied roll-forward means the tie-out after import should pass.
 
 ```sh
-python3 -I scripts/read_xero_exports.py gl-check "General Ledger Detail.xlsx" \
+node scripts/xero-exports-cli.ts gl-check "General Ledger Detail.xlsx" \
   --opening-tb opening-trial.json --final-tb final-trial.json \
   --mapping mapping.json \
   --conversion-date 2026-04-01 --fy-start-month 4 --out gl-check.json
@@ -169,8 +169,8 @@ A difference that only moves amounts between profit and loss and retained earnin
 Prefer [connector filters and fields](posting.md#look-up-report-categories). If those options are unavailable, save the full `list_report_categories` response privately and read it with code:
 
 ```sh
-python3 -I scripts/read_xero_exports.py categories report-categories.json --find software
-python3 -I scripts/read_xero_exports.py categories report-categories.json --group exp.operating
+node scripts/xero-exports-cli.ts categories report-categories.json --find software
+node scripts/xero-exports-cli.ts categories report-categories.json --group exp.operating
 ```
 
 `--find` matches words in category names or keys. `--group` shows only categories allowed under that group key. Each matched category lists its allowed groups and default group. With neither filter, the script prints the groups and the category count.

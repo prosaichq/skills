@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.11.0
+
+- **Conversions** uses TypeScript for chart, fixed-asset and general ledger exports, account matching, and code map checks.
+
 ## v1.10.0
 
 - **Conversions** uses TypeScript to read Xero trial balances, build opening and comparative journals, and compare posted balances. Prosaic AI can call the same accounting functions directly.

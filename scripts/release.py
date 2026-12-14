@@ -36,7 +36,9 @@ SKILL_FILES = (
     "scripts/plan_batch.py",
     "scripts/read_xero_exports.py",
     "scripts/read-xero-exports.ts",
-    "scripts/xero-balances-cli.ts",
+    "scripts/xero-exports-cli.ts",
+    "scripts/xero-chart.ts",
+    "scripts/xero-ledger.ts",
     "scripts/rows_to_payloads.py",
 )
 PACKAGES = {
@@ -47,6 +49,7 @@ PACKAGES = {
 REPOSITORY_FILES = {*NODE_PACKAGE_FILES,
     "tsconfig.json",
     f"{SKILL_SOURCE}/scripts/read-xero-exports.test.ts",
+    f"{SKILL_SOURCE}/scripts/xero-exports.test.ts",
     ".github/workflows/release.yml",
     ".githooks/pre-commit",
     ".gitignore",
