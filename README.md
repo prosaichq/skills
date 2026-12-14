@@ -4,9 +4,9 @@ Prosaic skills give Claude and ChatGPT step-by-step workflows to help accountant
 
 ## List of skills
 
-- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.13.0/conversions-v1.13.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.13.0/conversions-chatgpt-v1.13.0.zip)
-- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.13.0/fast-demo-v1.13.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.13.0/fast-demo-chatgpt-v1.13.0.zip) · [Read it](skills/fast-demo/SKILL.md)
-- **Bulk load** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.13.0/bulk-load-v1.13.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.13.0/bulk-load-chatgpt-v1.13.0.zip) · [Read it](skills/bulk-load/SKILL.md)
+- **Conversions** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.14.0/conversions-v1.14.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.14.0/conversions-chatgpt-v1.14.0.zip)
+- **Fast demo** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.14.0/fast-demo-v1.14.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.14.0/fast-demo-chatgpt-v1.14.0.zip) · [Read it](skills/fast-demo/SKILL.md)
+- **Bulk load** · [Claude ZIP](https://github.com/prosaichq/skills/releases/download/v1.14.0/bulk-load-v1.14.0.zip) · [ChatGPT ZIP](https://github.com/prosaichq/skills/releases/download/v1.14.0/bulk-load-chatgpt-v1.14.0.zip) · [Read it](skills/bulk-load/SKILL.md)
 
 ## When to use Bulk load
 
@@ -29,7 +29,7 @@ Conversions puts every client on one of your firm's standard chart templates. Be
 
 Download the skill ZIP for your platform, then upload it to Claude or ChatGPT.
 
-See [Converting a client from Xero](https://help.prosaic.works/article/151-converting-a-client-from-xero-with-claude-or-chatgpt) for the Prosaic setup instructions. Use your accounting exports in a private conversion session. The Xero export commands use Node 22.18 or newer and dependencies installed with `corepack yarn install --immutable` from the extracted skill folder.
+See [Converting a client from Xero](https://help.prosaic.works/article/151-converting-a-client-from-xero-with-claude-or-chatgpt) for the Prosaic setup instructions. Use your accounting exports in a private conversion session. The Conversions commands use Node 22.18 or newer and dependencies installed with `corepack yarn install --immutable` from the extracted skill folder.
 
 ## Maintaining and releasing skills
 

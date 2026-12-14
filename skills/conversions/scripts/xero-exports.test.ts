@@ -90,3 +90,18 @@ test('ledger rolls a prior year forward and reports tracking and GST cutoff rows
   assert.deepEqual(result.unbalancedJournals, []);
   assert.equal(result.rollForward?.isTied, true);
 });
+
+test('keeps code-map rows marked for review separate from new source accounts', () => {
+  const map = {
+    version: 1, entity: 'Example Entity', template: { id: 't1' }, map: { '400': '400' }, check: [{ code: '477' }],
+  };
+  const trial = { rows: [
+    balanceRow('400', 'Advertising', 'Expense', '10.00', '0.00'),
+    balanceRow('477', 'Salaries', 'Expense', '10.00', '0.00'),
+    balanceRow('999', 'New account', 'Expense', '10.00', '0.00'),
+  ] };
+  const result = checkCodeMap(map, 'Example Entity', null, [{ code: '400', name: 'Advertising' }], trial);
+  assert.deepEqual(result.mappingSeed, { '400': '400' });
+  assert.deepEqual(result.checkRows, [{ key: '477', code: '477', name: 'Salaries' }]);
+  assert.deepEqual(result.unresolvedRows, [{ key: '999', code: '999', name: 'New account' }]);
+});

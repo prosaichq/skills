@@ -52,7 +52,7 @@ For a written approval when the page is unavailable, use the exact rows the acco
    ~~~sh
    node scripts/chart-review-cli.ts handover analysis.json decisions.json approved-rows.json \
      verified.json review/taxonomy.json handover-decisions.json
-   python3 -I scripts/group_charts.py CHARTS --clients clients.csv \
+   node scripts/group-charts-cli.ts CHARTS --clients clients.csv \
      --decisions handover-decisions.json --out handover-analysis.json --maps-dir maps
    ~~~
 

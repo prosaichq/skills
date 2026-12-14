@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.14.0
+
+- **Conversions** uses TypeScript to group firm charts and produce verified code maps. All commands in the published skill now run on Node.
+
 ## v1.13.0
 
 - **Conversions** uses TypeScript to prepare chart reviews, lock approvals to the exact reviewed rows, and verify saved templates.
