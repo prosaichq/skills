@@ -162,7 +162,7 @@ When you run [entity conversion](convert-entity.md), reuse the saved template an
 
 See [Review, approve, save and verify](review-and-save.md) for the commands that build, merge, send, and compare reviewed rows.
 
-`scripts/rows_to_payloads.py` (Python 3, standard library) turns the reviewed rows into one account array per template and a map of Xero codes to saved codes. Run it as `python3 -I scripts/rows_to_payloads.py rows.json payloads/ --country NZ` with the verified country. In the final input, a row may include `systemRole` and `description` after `reviewNote`. Use `null` for the role when supplying only a description. Use a new output folder for each review run.
+`node scripts/chart-review-cli.ts payloads` turns the reviewed rows into one account array per template and a map of Xero codes to saved codes. Run it as `node scripts/chart-review-cli.ts payloads rows.json payloads/ --country NZ` with the verified country. In the final input, a row may include `systemRole` and `description` after `reviewNote`. Use `null` for the role when supplying only a description. Use a new output folder for each review run.
 
 `scripts/group_charts.py` needs Python 3 and the standard library. It reads files only.
 

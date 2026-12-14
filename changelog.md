@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.13.0
+
+- **Conversions** uses TypeScript to prepare chart reviews, lock approvals to the exact reviewed rows, and verify saved templates.
+
 ## v1.12.0
 
 - **Conversions** uses TypeScript to plan batch conversions and produce the private chart assignment review page.

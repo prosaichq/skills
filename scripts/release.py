@@ -30,8 +30,8 @@ SKILL_FILES = (
     "references/scripts.md",
     "references/setup-and-handoffs.md",
     "references/template-selection.md",
-    "scripts/build_rows.py",
-    "scripts/compare_saved.py",
+    "scripts/chart-review.ts",
+    "scripts/chart-review-cli.ts",
     "scripts/group_charts.py",
     "scripts/plan-batch.ts",
     "scripts/plan-batch-cli.ts",
@@ -40,7 +40,6 @@ SKILL_FILES = (
     "scripts/xero-exports-cli.ts",
     "scripts/xero-chart.ts",
     "scripts/xero-ledger.ts",
-    "scripts/rows_to_payloads.py",
 )
 PACKAGES = {
     SKILL: SKILL_FILES,
@@ -64,7 +63,7 @@ REPOSITORY_FILES = {*NODE_PACKAGE_FILES,
     f"{SKILL_SOURCE}/scripts/test_match_accounts.py",
     f"{SKILL_SOURCE}/scripts/plan-batch.test.ts",
     f"{SKILL_SOURCE}/scripts/test_review_page.py",
-    f"{SKILL_SOURCE}/scripts/test_review_workflow.py",
+    f"{SKILL_SOURCE}/scripts/chart-review.test.ts",
 }
 APPROVED_FILES = REPOSITORY_FILES | {
     f"skills/{skill}/{name}" for skill, names in PACKAGES.items() for name in names
