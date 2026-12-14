@@ -8,3 +8,6 @@ __pycache__/
 .direnv/
 dist/
 *.zip
+
+node_modules/
+.yarn/
