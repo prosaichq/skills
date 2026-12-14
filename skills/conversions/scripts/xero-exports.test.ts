@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import ExcelJS from 'exceljs';
 import type { TrialBalanceRow } from './read-xero-exports.ts';
 import { chartAccounts, checkChartTemplate, checkCodeMap, parseAssetRegister, parseChart, templateAccounts } from './xero-chart.ts';
 import { checkLedger, readLedger } from './xero-ledger.ts';
@@ -89,4 +90,16 @@ test('ledger rolls a prior year forward and reports tracking and GST cutoff rows
   assert.equal(result.gstLinesOnOrAfterConversion, 1);
   assert.deepEqual(result.unbalancedJournals, []);
   assert.equal(result.rollForward?.isTied, true);
+});
+
+test('ledger XLSX reader allows workbooks above the trial-balance limits while keeping bounds', async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('General Ledger Detail');
+  sheet.addRow(['Date', 'Account Code', 'Account', 'Account Type', 'Journal ID', 'Debit', 'Credit', 'GST']);
+  sheet.getRow(25_001).values = ['2025-04-01', '010', 'Bank', 'Bank', 'J1', 10, null, null];
+  const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+  const lines = await readLedger(bytes, 'xlsx');
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].row, 25_001);
+  await assert.rejects(readLedger(new Uint8Array(25 * 1024 * 1024 + 1), 'xlsx'), /25 MB file size limit/);
 });
