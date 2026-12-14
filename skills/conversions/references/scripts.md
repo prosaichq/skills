@@ -1,11 +1,11 @@
 # Read the Xero exports with code
 
-Run from the skill folder with Python 3. The XLSX reader uses `openpyxl` in the same Python environment. CSV and JSON commands use the standard library. The script reads local files, performs no network requests, and leaves inputs untouched. Use a private working directory for generated files. `--out` writes a new file and prints counts and totals only. Use a fresh output path when rerunning.
+Run from the skill folder. The TypeScript balance commands require Node 22.18 or newer. Run `corepack yarn install --immutable` once to install their pinned dependencies. The chart, asset, and ledger commands below still use Python 3. Their XLSX reader uses `openpyxl` in the same Python environment. Use a private working directory for generated files. `--out` writes a new file and prints counts and totals only. Use a fresh output path when rerunning.
 
 ## Read the source files
 
 ```sh
-python3 -I scripts/read_xero_exports.py trial-balance "Trial Balance.xlsx" --out trial.json
+node scripts/xero-balances-cli.ts trial-balance "Trial Balance.xlsx" --out trial.json
 python3 -I scripts/read_xero_exports.py chart "Firm template.csv" --out chart.json
 python3 -I scripts/read_xero_exports.py register "Fixed assets.csv" --balance-date 2026-03-31 --out register.json
 ```
@@ -71,7 +71,7 @@ Create a private JSON object keyed by each trial balance row's `key`. It usually
 ```
 
 ```sh
-python3 -I scripts/read_xero_exports.py build-journal trial.json mapping.json \
+node scripts/xero-balances-cli.ts build-journal trial.json mapping.json \
   --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out opening.json
 ```
 
@@ -84,9 +84,9 @@ Add `--dimension-option-id ID` for each required option that applies to every li
 Use this instead of `build-journal` when the Trial Balance has comparison columns. It uses the same approved mapping.
 
 ```sh
-python3 -I scripts/read_xero_exports.py build-comparatives trial.json mapping.json \
+node scripts/xero-balances-cli.ts build-comparatives trial.json mapping.json \
   --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out comparatives.json
-python3 -I scripts/read_xero_exports.py build-comparatives year-end.json mapping.json \
+node scripts/xero-balances-cli.ts build-comparatives year-end.json mapping.json \
   --cutoff cutoff.json --entity-id "$ENTITY_ID" --tax-rate-id "$NO_GST_RATE_ID" --out comparatives.json
 ```
 
@@ -106,8 +106,8 @@ Every date except the last must be a financial year end, and consecutive year en
 Prefer the connector comparison. As a fallback save the ungrouped Prosaic trial balance JSON for the same basis and dates, including zero balances and at least `accountCode`, `debitBalance` and `creditBalance` inside `accountGroups[].accounts`.
 
 ```sh
-python3 -I scripts/read_xero_exports.py compare opening.json prosaic-trial-balance.json --out tie-out.json
-python3 -I scripts/read_xero_exports.py compare trial.json prosaic-trial-balance.json \
+node scripts/xero-balances-cli.ts compare opening.json prosaic-trial-balance.json --out tie-out.json
+node scripts/xero-balances-cli.ts compare trial.json prosaic-trial-balance.json \
   --mapping mapping.json --out tie-out-from-source.json
 ```
 

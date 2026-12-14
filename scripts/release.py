@@ -12,6 +12,7 @@ from pathlib import Path
 SKILL = "conversions"
 RELEASE_TAG = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 SKILL_SOURCE = f"skills/{SKILL}"
+NODE_PACKAGE_FILES = (".yarnrc.yml", "package.json", "yarn.lock")
 SKILL_FILES = (
     "SKILL.md",
     "assets/client-list-example.csv",
@@ -34,6 +35,8 @@ SKILL_FILES = (
     "scripts/group_charts.py",
     "scripts/plan_batch.py",
     "scripts/read_xero_exports.py",
+    "scripts/read-xero-exports.ts",
+    "scripts/xero-balances-cli.ts",
     "scripts/rows_to_payloads.py",
 )
 PACKAGES = {
@@ -41,7 +44,9 @@ PACKAGES = {
     "fast-demo": ("SKILL.md",),
     "bulk-load": ("SKILL.md", "template.csv"),
 }
-REPOSITORY_FILES = {
+REPOSITORY_FILES = {*NODE_PACKAGE_FILES,
+    "tsconfig.json",
+    f"{SKILL_SOURCE}/scripts/read-xero-exports.test.ts",
     ".github/workflows/release.yml",
     ".githooks/pre-commit",
     ".gitignore",
@@ -142,6 +147,8 @@ def build(files, tag, output):
     output.mkdir(parents=True, exist_ok=True)
     for skill, names in PACKAGES.items():
         entries = {name: files[f"skills/{skill}/{name}"] for name in names}
+        if skill == SKILL:
+            entries.update({name: files[name] for name in NODE_PACKAGE_FILES})
         write_zip(output / f"{skill}-{tag}.zip", {
             f"{skill}/{name}": body for name, body in entries.items()
         })

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.10.0
+
+- **Conversions** uses TypeScript to read Xero trial balances, build opening and comparative journals, and compare posted balances. Prosaic AI can call the same accounting functions directly.
+
 ## v1.9.0
 
 - **Conversions** reads comparative years from one Trial Balance export. Export the Trial Balance at the day before the conversion date with one comparison column for each earlier year end. The skill posts the earliest year end in full, then calculates a movement journal for each later year, so every year end ties to Xero.
