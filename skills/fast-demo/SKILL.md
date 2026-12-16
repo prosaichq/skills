@@ -22,7 +22,7 @@ This is a demo, so speed matters as much as accuracy.
 
 **Inputs:** the Prosaic connector, and either a Xero trial balance export (Excel) or the built-in Demo Company trial balance below. Nothing else is required.
 
-## Start here · Say what will happen
+## Start here · Explain the demo
 
 Before calling any tool, open your first reply with this, once only:
 

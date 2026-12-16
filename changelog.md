@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.15.0
+
+- **Fast demo** has a clearer heading for its introduction.
+
 ## v1.14.0
 
 - **Conversions** uses TypeScript to group firm charts and produce verified code maps. All commands in the published skill now run on Node.
